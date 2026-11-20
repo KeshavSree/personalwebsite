@@ -39,7 +39,7 @@ for(const job of work){
   const impactNumbers=job.highlights.join(' ').match(/\d[\d,]*(?:\.\d+)?(?:[kKmM])?(?:\+|%)?/g)??[];
   for(const number of impactNumbers)assert.ok(job.summary.includes(number),`${job.role}: impact number missing from summary: ${number}`);
 }
-const normalize=value=>value.replace(/\s+/g,' ').trim();
+const normalize=value=>value.replace(/<\/?(?:strong|em)>/g,'').replace(/\*\*([^*]+)\*\*/g,'$1').replace(/\s+/g,' ').trim();
 const escape=value=>renderToStaticMarkup(React.createElement('span',null,value)).replace(/^<span>|<\/span>$/g,'');
 for(const [index,chapter] of palaceChapters.entries()){
   const listHtml=renderToStaticMarkup(React.createElement(Content,{section:chapter.id}));

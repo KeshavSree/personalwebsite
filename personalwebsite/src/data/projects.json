@@ -21,7 +21,7 @@
     "id": "tara",
     "title": "Tara",
     "date": "Ongoing",
-    "description": "Tara is my augmentation of agentic productivity assistants, based on the thesis that a useful agent is both maximally accessible and maximally informed. It gathers and centralizes information relevant to me from 20+ sources, and exposes non-sensitive information to products like Dots, Duet, Muse etc. Tara is accessible via Siri, Discord, and Notion so that I can relay random ideas as soon as I get them. It also utilizes Notion for a self-completing todo list.",
+    "description": "Tara is my augmentation of agentic productivity assistants, based on the thesis that a useful agent is both maximally accessible and maximally informed. It gathers and centralizes information relevant to me from 20+ sources, and exposes non-sensitive information to products like Dots, Duet, Muse etc. Tara is accessible via Siri, Discord, and Notion so that I can relay random ideas as soon as I get them. The end result is a centralized database of my life and ideas, **under my control.** This centralization resulted in an overflow of ideas which eventually motivated **TaraTODO**, my self completing todo list.",
     "ragNarrative": "",
     "tools": "",
     "links": [],
@@ -29,7 +29,7 @@
     "sections": [
       {
         "title": "The Problem",
-        "body": "As personal assistant agents like OpenAI Dots become increasingly competent in execution quality and speed, the bottleneck moves to both our trust in what they can execute, and the speed at which we can tell them to execute. While using these products, I have found the quality of answer comes down to whether or not it has the same context you do on the problem. I have also found that having an accessible agent means ideas flow more freely, meaning you can provide more complete context.\n\nI often think of ideas or todos while walking, and then completely forget until later. So I asked myself: What if I could easily relay my thoughts to personal agent, giving it greater context and ultimately allowing it to act on those thoughts?"
+        "body": "As personal assistant agents like OpenAI Dots become increasingly competent in execution quality and speed, the bottleneck moves to both our trust in what they can execute, and the speed at which we can tell them to execute. Why can't we trust agents to do more complex or consequential work? Because it doesn't have the same long-form context on how you act. I have found the quality of action comes down to whether or not it has the same context you do on the problem. I have also found that an accessible agent enables speed of execution, meaning you can provide more complete and frequent context.\n\nI often think of ideas or todos while walking, and then completely forget until later. So I asked myself: What if I could easily relay my thoughts to personal agent, giving it greater context and ultimately allowing it to act on those thoughts?"
       },
       {
         "title": "What already exists",
@@ -42,11 +42,15 @@
       },
       {
         "title": "Maximally Accessible",
-        "body": "As I said before, there are 2 main bottlenecks to getting an agent to work on your behalf. The agent can often execute faster than you can think, and it doesn't have the same context you have.\n\nI flipped the first issue on its head. Instead of 'thinking faster', what if we just increased the total amount of time spent thinking? This is how I landed on the idea of lowering the barrier to capture of thought when you *aren't at your computer*. So, I built out Tara access via Siri. All you do is call Siri, say 'Tara' then mention your idea, todo list item, or anything else. It automatically categorizes and begins working on the task. You can also access Tara via computer hotkey or Discord. The ultimate idea is for you to be able to relay your idea to Tara just as quickly as you had the idea."
+        "body": "As I said before, there are 2 main bottlenecks to getting an agent to work on your behalf. The agent can often execute faster than you can think, and it doesn't have the same context you have.\n\nI flipped the first issue on its head. Instead of 'thinking faster', what if we just increased the opportunities to contribute to your personal context? This is how I landed on the idea of lowering the barrier to capture of thought when you *aren't at your computer*. So I built out Tara access via Siri. Call Siri, say 'Tara' then mention your idea, todo list item, or anything else. Tara will automatically categorize and begins working on the task. You can also access Tara via computer hotkey or Discord."
       },
       {
         "title": "Maximally Informed",
         "body": "In order for an agent to act on your behalf, it needs to be maximally informed. How could an agent make a decision on your behalf if it doesn't have the context you have? For this reason, Tara is hooked up to nearly every source of incoming information I have (on my computer). Gmail, Google Calendar, Discord, Notion, Codex/Dot, location, Github, Slack, and Teams\n\nAll of the information from these sources lives in 1 place. Whenever Tara needs to act on an idea of mine, it can do so with maximal information, allowing it to act more similarly to how I would. This allows me to offload more work to, say, a OpenAI dot, and just have it read from Tara."
+      },
+      {
+        "title": "Risk of Agent Action",
+        "body": "When I approached the problem of having an agent safely complete an action on your behalf, one of the first things I realized was the wide variety of risk, complexity, and privacy among tasks. If I could accurately categorize tasks based on these factors, the agent would be able to select less risky tasks for which it has good context on. Then, I can confidently allow my agent to complete tasks for me."
       }
     ],
     "draftNotes": "Add privacy section."

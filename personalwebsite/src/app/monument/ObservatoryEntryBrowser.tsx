@@ -2,6 +2,7 @@
 import {useEffect,useLayoutEffect,useRef,useState} from "react";
 import type {ReactNode} from "react";
 import Image from "next/image";
+import ObservatoryInlineText from "./ObservatoryInlineText";
 import {ArrowLeft,ArrowRight,ArrowUpRight} from "lucide-react";
 
 type Entry={slug:string;title:string;role?:string;date?:string;logo?:string;links?:{label:string;url:string}[];summary:string;body:ReactNode};
@@ -54,7 +55,7 @@ export default function ObservatoryEntryBrowser({items,section,headingText}:{ite
       {items.map(item=><article className="observatory-entry observatory-involvement" key={item.slug}>
         <div className="observatory-involvement-preview"><a aria-label={`Read more about ${item.title}`} href={`#${section}/${item.slug}`} data-entry={item.slug} className="observatory-entry-open" onClick={event=>{if(!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey){event.preventDefault();open(item.slug);}}}/>
           {item.logo&&<Image className="observatory-involvement-logo" src={item.logo} alt="" width={48} height={48} sizes="48px"/>}
-          <div className="observatory-involvement-intro"><div className="observatory-entry-title-row"><h2>{item.title}</h2>{section==="projects"&&item.date&&<span className="observatory-project-preview-date">{item.date}</span>}{section==="projects"&&item.links&&<span className="observatory-entry-links observatory-project-preview-links">{item.links.map(link=><a key={link.url} href={link.url} target="_blank" rel="noopener noreferrer">{link.label}<ArrowUpRight className="observatory-external-arrow" size={14} aria-hidden="true"/></a>)}</span>}</div>{section!=="projects"&&(item.role||item.date)&&<p className="observatory-entry-subtitle">{[item.role,item.date].filter(Boolean).join(" · ")}</p>}{item.summary&&<p className="observatory-involvement-description">{item.summary}</p>}</div>
+          <div className="observatory-involvement-intro"><div className="observatory-entry-title-row"><h2>{item.title}</h2>{section==="projects"&&item.date&&<span className="observatory-project-preview-date">{item.date}</span>}{section==="projects"&&item.links&&<span className="observatory-entry-links observatory-project-preview-links">{item.links.map(link=><a key={link.url} href={link.url} target="_blank" rel="noopener noreferrer">{link.label}<ArrowUpRight className="observatory-external-arrow" size={14} aria-hidden="true"/></a>)}</span>}</div>{section!=="projects"&&(item.role||item.date)&&<p className="observatory-entry-subtitle">{[item.role,item.date].filter(Boolean).join(" · ")}</p>}{item.summary&&<p className="observatory-involvement-description"><ObservatoryInlineText text={item.summary}/></p>}</div>
           <ArrowRight className="observatory-involvement-arrow" size={17} aria-hidden="true"/>
         </div>
       </article>)}
