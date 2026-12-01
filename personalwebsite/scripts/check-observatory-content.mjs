@@ -66,3 +66,28 @@ assert.equal(palaceDestination(null),null);
 assert.equal(palaceSectionFromHash(''),null);
 assert.equal(palaceSectionFromHash('#experience'),'work');
 console.log('PASS: Home and legacy experience links resolve correctly.');
+
+// Capture the server-authored continuous overview at the client shell boundary.
+// Details are passed as React nodes but must not load their media in the overview.
+let scrollProps;
+cache.set(resolve(app,'src/app/monument/ScrollablePortfolio.tsx'),{exports:{__esModule:true,default:props=>{scrollProps=props;return props.overview;}}});
+const {default:ScrollableContent}=load(resolve(app,'src/app/monument/ScrollablePortfolioContent.tsx'));
+const overviewHtml=normalize(renderToStaticMarkup(React.createElement(ScrollableContent)));
+let lastSection=-1;
+for(const chapter of palaceChapters){
+  const position=overviewHtml.indexOf(`id="${chapter.id}"`);
+  assert.ok(position>lastSection,`${chapter.title} should be in the continuous reading order`);
+  lastSection=position;
+}
+for(const text of [...authored.work,...authored.about,...projects.flatMap(p=>[p.title,p.date,p.description]),...involvement.flatMap(i=>[i.title,i.role,i.summary])]){
+  assert.ok(overviewHtml.includes(normalize(escape(text))),`Continuous overview lost authored content: ${text}`);
+}
+assert.ok(!overviewHtml.includes('<iframe'),'Media should load only when a detail is opened');
+assert.ok(!overviewHtml.includes('<nav'),'The overview should not require category navigation');
+assert.equal(scrollProps.entries.length,work.length+projects.length+involvement.length);
+assert.equal(new Set(scrollProps.entries.map(e=>`${e.section}/${e.slug}`)).size,scrollProps.entries.length);
+for(const entry of scrollProps.entries){
+  assert.ok(overviewHtml.includes(`#${entry.section}/${entry.slug}`),`${entry.title}: detail link missing`);
+  assert.ok(renderToStaticMarkup(React.createElement(React.Fragment,null,entry.body)).length>0,`${entry.title}: empty detail`);
+}
+console.log('PASS: Continuous overview preserves every summary, all four sections, unique detail links and deferred media.');

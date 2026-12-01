@@ -6,7 +6,7 @@ import {track} from "@vercel/analytics";
 
 const sections=new Set(["work","projects","involvement","about"]);
 
-/** Hash navigation is one Next.js page, so track its public views explicitly. */
+/** Category scrolls and hash detail navigation are one Next.js page. */
 export default function PortfolioAnalytics(){
   const lastView=useRef<string|null>(null);
   useEffect(()=>{
@@ -15,7 +15,7 @@ export default function PortfolioAnalytics(){
       const [category,activity,...rest]=window.location.hash.slice(1).split("/");
       if(category&&!sections.has(category))return;
       if(rest.length||(activity&&!/^[a-z0-9-]{1,80}$/.test(activity)))return;
-      const section=category||"home",key=activity?`${section}/${activity}`:section;
+      const section=(activity?category:document.querySelector<HTMLElement>(".scrollfolio")?.dataset.section)||category||"home",key=activity?`${section}/${activity}`:section;
       if(key===lastView.current)return;
       const previousSection=lastView.current?.split("/")[0];
       lastView.current=key;
@@ -31,7 +31,7 @@ export default function PortfolioAnalytics(){
       const resume=destination.origin===window.location.origin&&/^\/resume(?:\.pdf)?$/.test(destination.pathname);
       const email=destination.protocol==="mailto:";
       if(!external&&!resume&&!email)return;
-      const section=window.location.pathname==="/"?(window.location.hash.slice(1).split("/")[0]||"home"):window.location.pathname;
+      const section=window.location.pathname==="/"?(document.querySelector<HTMLElement>(".scrollfolio")?.dataset.section||window.location.hash.slice(1).split("/")[0]||"home"):window.location.pathname;
       track("Link Clicked",{
         section,
         label:(link.getAttribute("aria-label")||link.textContent||"Link").replace(/\s+/g," ").trim().slice(0,80),
@@ -39,13 +39,22 @@ export default function PortfolioAnalytics(){
         destination:email?"email":resume?"resume":`${destination.hostname}${destination.pathname}`.slice(0,180),
       });
     };
+    const scrollView=(event:Event)=>{
+      const section=(event as CustomEvent<{section:string}>).detail.section;
+      if(section!=="home"&&!sections.has(section))return;
+      if(lastView.current?.split("/")[0]===section)return;
+      lastView.current=section;
+      track("Section Viewed",{section});
+    };
     view();
     window.addEventListener("hashchange",view);
     window.addEventListener("popstate",view);
+    window.addEventListener("portfolio:section",scrollView);
     document.addEventListener("click",click,true);
     return()=>{
       window.removeEventListener("hashchange",view);
       window.removeEventListener("popstate",view);
+      window.removeEventListener("portfolio:section",scrollView);
       document.removeEventListener("click",click,true);
     };
   },[]);
