@@ -40,8 +40,9 @@ export default function ObservatoryScene({target,historyProgress,onMoving,layout
       // turning. Enlarge it further only as the shafts actually retract.
       const homeZoom=mobile?1.03:THREE.MathUtils.lerp(layout==="scroll"?1.04:1.22,.96,pose.unfold);
       const readingZoom=mobile ? .92*1.2 : .99*(width>=1100&&height>=800?1.2:1);
-      camera.zoom=THREE.MathUtils.lerp(homeZoom,readingZoom,framing);
-      const center=mobile ? .53 : layout==="scroll"?.8:THREE.MathUtils.lerp(.56,.775,framing);
+      const desktopScale=layout==="scroll"&&width>=1024?1.2:1;
+      camera.zoom=THREE.MathUtils.lerp(homeZoom,readingZoom,framing)*desktopScale;
+      const center=mobile ? .53 : layout==="scroll"?(width>=1024?.79:.8):THREE.MathUtils.lerp(.56,.775,framing);
       const verticalPan=mobile?0:framing*.105;
       camera.setViewOffset(width,height,-(center-.5)*width,-verticalPan*height,width,height);
       camera.updateProjectionMatrix();dirty=true;
