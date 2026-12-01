@@ -20,7 +20,7 @@ export default function PortfolioAnalytics(){
       const previousSection=lastView.current?.split("/")[0];
       lastView.current=key;
       if(section!==previousSection)track("Section Viewed",{section});
-      if(activity==="all")track("Full List Opened",{section});
+      if(activity==="all")track("Section Expanded",{section});
       else if(activity)track("Activity Opened",{section,activity});
     };
     const click=(event:MouseEvent)=>{
@@ -47,15 +47,21 @@ export default function PortfolioAnalytics(){
       lastView.current=section;
       track("Section Viewed",{section});
     };
+    const sectionToggle=(event:Event)=>{
+      const {section,expanded}=(event as CustomEvent<{section:string;expanded:boolean}>).detail;
+      if(sections.has(section))track(expanded?"Section Expanded":"Section Collapsed",{section});
+    };
     view();
     window.addEventListener("hashchange",view);
     window.addEventListener("popstate",view);
     window.addEventListener("portfolio:section",scrollView);
+    window.addEventListener("portfolio:section-toggle",sectionToggle);
     document.addEventListener("click",click,true);
     return()=>{
       window.removeEventListener("hashchange",view);
       window.removeEventListener("popstate",view);
       window.removeEventListener("portfolio:section",scrollView);
+      window.removeEventListener("portfolio:section-toggle",sectionToggle);
       document.removeEventListener("click",click,true);
     };
   },[]);

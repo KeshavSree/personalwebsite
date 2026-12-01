@@ -1,5 +1,5 @@
 import Image from "next/image";
-import {ArrowLeft,ArrowRight,ArrowUpRight,ChevronDown} from "lucide-react";
+import {ArrowRight,ArrowUpRight} from "lucide-react";
 import {getJobs} from "@/data/workData";
 import {getInvolvements} from "@/data/involvementData";
 import {projects} from "@/data/projectsData";
@@ -9,21 +9,10 @@ import ObservatoryContent,{ObservatoryContactLinks,ObservatoryInvolvementDetails
 import ObservatoryInlineText from "./ObservatoryInlineText";
 import ScrollablePortfolio from "./ScrollablePortfolio";
 import type {ScrollableEntry} from "./ScrollablePortfolio";
+import PreviewSection from "./ScrollablePreviewSection";
 
 const labels:Record<ProjectLink["type"],string>={github:"GitHub",devpost:"Devpost",website:"Visit",npm:"npm",appstore:"App Store",linkedin:"LinkedIn",arxiv:"arXiv",pdf:"PDF",youtube:"YouTube",instagram:"Instagram"};
 const workSlug=(company:string)=>company.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
-
-function PreviewSection({section,title,noun,items}:{section:"work"|"projects"|"involvement";title:string;noun:string;items:ReactNode[]}){
-  return <section id={section} className="scrollfolio-section" data-scroll-section={section} aria-labelledby={`scrollfolio-${section}-heading`}>
-    <a className="scrollfolio-back scrollfolio-list-back" href={`#${section}`} data-collapse-list={section}><ArrowLeft size={16} aria-hidden="true"/> Back to overview</a>
-    <h2 id={`scrollfolio-${section}-heading`} className="scrollfolio-section-heading" tabIndex={-1}>{title}</h2>
-    <div className="scrollfolio-leading-entries">{items.slice(0,3)}</div>
-    {items.length>3&&<>
-      <div className="scrollfolio-extra-entries" id={`scrollfolio-${section}-extra`}>{items.slice(3)}</div>
-      <button className="scrollfolio-show-more" data-expand-list={section} aria-label={`Show more ${noun}`} aria-controls={`scrollfolio-${section}-extra`} aria-expanded={false}>Show more<ChevronDown size={15} aria-hidden="true"/></button>
-    </>}
-  </section>;
-}
 
 function Preview({href,title,subtitle,date,logo,summary,links}:{href:string;title:string;subtitle?:string;date?:string;logo?:string;summary:string;links?:ReactNode}){
   return <article className="scrollfolio-entry">

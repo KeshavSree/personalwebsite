@@ -94,8 +94,11 @@ for(const [section,items] of [['work',work],['projects',projects],['involvement'
   if(items.length>3){
     const extra=sectionHtml.split('<div class="scrollfolio-extra-entries"')[1];
     assert.equal((extra.match(/<article /g)??[]).length,items.length-3,`${section}: all remaining entries must stay available`);
+    assert.ok(extra.includes('data-expanded="false"')&&extra.includes('aria-hidden="true"')&&extra.includes('inert=""'),`${section}: collapsed entries must be hidden from keyboard and screen readers`);
+    assert.ok(sectionHtml.includes(`aria-controls="scrollfolio-${section}-extra"`),`${section}: toggle must identify its inline content`);
   }
 }
+assert.ok(!overviewHtml.includes('data-collapse-list')&&!overviewHtml.includes('scrollfolio-list-back'),'Inline previews should not have a separate full-list mode');
 for(const entry of scrollProps.entries){
   assert.ok(overviewHtml.includes(`#${entry.section}/${entry.slug}`),`${entry.title}: detail link missing`);
   assert.ok(renderToStaticMarkup(React.createElement(React.Fragment,null,entry.body)).length>0,`${entry.title}: empty detail`);

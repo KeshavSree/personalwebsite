@@ -1,7 +1,7 @@
 /* The palace stays in view while the portfolio reads as one normal document. */
 .scrollfolio {
   --scrollfolio-column:min(53vw,700px);
-  height:auto;min-height:100svh;overflow:clip;isolation:isolate;
+  height:auto;min-height:100svh;overflow:clip;overflow-anchor:none;isolation:isolate;
   background:#172f35;
 }
 .scrollfolio::before {
@@ -64,20 +64,15 @@
 .scrollfolio .scrollfolio-detail[data-entry-detail="tara"] h1 {font-weight:700}
 .scrollfolio-detail ul {list-style:disc}
 .scrollfolio-back-bottom {margin-top:48px}
-.scrollfolio-extra-entries,.scrollfolio-list-back {display:none}
-.scrollfolio-list-transition .scrollfolio-leading-entries,.scrollfolio-list-transition .scrollfolio-extra-entries {pointer-events:none}
+.scrollfolio-extra-entries {display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows .65s cubic-bezier(.22,.61,.36,1),opacity .4s cubic-bezier(.22,.61,.36,1),visibility 0s .65s}
+.scrollfolio-extra-entries[data-expanded="true"] {grid-template-rows:1fr;opacity:1;visibility:visible;transition-delay:0s}
+.scrollfolio-extra-entries[data-immediate="true"] {transition:none}
+.scrollfolio-extra-inner {min-height:0;overflow:hidden}
 .scrollfolio-show-more {display:inline-flex;align-items:center;gap:8px;margin:4px 0 0;padding:12px 0;border:0;border-radius:0;background:none;color:var(--palace-muted);font:inherit;font-size:15px;cursor:pointer;transition:color .2s}
 .scrollfolio-show-more>svg {transition:transform .2s}
 .scrollfolio-show-more:hover,.scrollfolio-show-more:focus-visible {color:var(--palace-cream)}
 .scrollfolio-show-more:hover>svg {transform:translateY(2px)}
-.scrollfolio-list-mode .scrollfolio-hero,.scrollfolio-list-mode .scrollfolio-footer,.scrollfolio-list-mode .scrollfolio-section {display:none}
-.scrollfolio-list-mode[data-expanded-list="work"] #work,
-.scrollfolio-list-mode[data-expanded-list="projects"] #projects,
-.scrollfolio-list-mode[data-expanded-list="involvement"] #involvement {display:block}
-.scrollfolio-list-mode .scrollfolio-section {margin:0;min-height:100svh;padding:60px 0 96px}
-.scrollfolio-list-mode .scrollfolio-extra-entries {display:block}
-.scrollfolio-list-mode .scrollfolio-list-back {display:inline-flex;margin-bottom:30px}
-.scrollfolio-list-mode .scrollfolio-show-more {display:none}
+.scrollfolio-show-more[aria-expanded="true"]>svg {transform:rotate(180deg)}
 .scrollfolio-detail-mode .scrollfolio-scenery {opacity:.6}
 @keyframes scrollfolio-enter {from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:translateX(0)}}
 @keyframes scrollfolio-return {from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:translateX(0)}}
@@ -116,7 +111,6 @@
   .scrollfolio #about .observatory-about-intro{flex-direction:column}
   .scrollfolio-footer{margin-left:6vw;padding-bottom:50px}
   .scrollfolio .scrollfolio-detail{padding:28px 0 60px}
-  .scrollfolio-list-mode .scrollfolio-section{padding:28px 0 60px}
   .scrollfolio-detail-heading{margin-top:28px}
   .scrollfolio .scrollfolio-detail h1{font-size:34px}
   .scrollfolio .observatory-entry-links{gap:14px}
