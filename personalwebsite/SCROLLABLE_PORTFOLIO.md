@@ -7,6 +7,8 @@ The reference for the interaction is https://www.karthikthyagarajan.com/.
 - There is no category navigation or separately scrolling reading panel.
 - The palace stays mounted beside the document and turns as the reader reaches
   each section. Mobile uses the existing faint, blurred background treatment.
+- Crossing a boundary again immediately redirects the palace from its current
+  pose, including reversing a turn or Home lift already in progress.
 - Work, project, and involvement entries open optional detail views. Opening moves
   rightward into the detail; returning moves leftward and restores scroll and focus.
 - Detail hashes remain shareable. Legacy category hashes scroll to their section.

@@ -7,9 +7,9 @@ const transpile=(source)=>ts.transpileModule(source,{compilerOptions:{module:ts.
 const architectureCode=transpile(readFileSync(new URL('../src/app/monument/ObservatoryArchitecture.ts',import.meta.url),'utf8'));
 const architectureURL=`data:text/javascript;base64,${Buffer.from(architectureCode).toString('base64')}`;
 const code=transpile(source).replace('from "./ObservatoryArchitecture"',`from "${architectureURL}"`);
-const {OBSERVATORY:d,SLATE_LAYER,buildObservatory,observatorySlideLimit,setObservatoryHome,setObservatoryHomeTransition,setObservatoryTurn}=await import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`);
+const {OBSERVATORY:d,SLATE_LAYER,buildObservatory,observatorySlideLimit,observatorySlideX,setObservatoryHome,setObservatoryHomeTransition,setObservatoryTurn}=await import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`);
 const motionCode=transpile(readFileSync(new URL('../src/app/monument/ObservatoryMotion.ts',import.meta.url),'utf8'));
-const {nextPalaceLeg}=await import(`data:text/javascript;base64,${Buffer.from(motionCode).toString('base64')}`);
+const {nextPalaceLeg,retargetPalaceLeg,samplePalaceLeg}=await import(`data:text/javascript;base64,${Buffer.from(motionCode).toString('base64')}`);
 const world=buildObservatory();
 const camera=new OrthographicCamera(-7,7,8,-8,.1,100);
 camera.position.set(16,16,16);camera.lookAt(0,0,0);camera.updateMatrixWorld();
@@ -328,6 +328,41 @@ for(let destination=0;destination<4;destination++){
 }
 assert.deepEqual(nextPalaceLeg({angle:0,unfold:.4},null),{angle:0,unfold:0});
 assert.deepEqual(nextPalaceLeg({angle:0,unfold:.4},Math.PI),{angle:0,unfold:1});
+// Scroll-boundary reversals must take effect before the abandoned leg finishes.
+for(let stop=0;stop<4;stop++)for(const direction of [-1,1]){
+  const start={angle:stop*Math.PI/2,unfold:1};
+  const outbound=retargetPalaceLeg(start,null,(stop+direction)*Math.PI/2,0,observatorySlideX);
+  const now=outbound.duration*.35;
+  const partial=samplePalaceLeg(outbound,now).pose;
+  const reverse=retargetPalaceLeg(partial,outbound,start.angle,now,observatorySlideX);
+  assert.deepEqual(reverse.from,partial,'Retarget must start at the currently displayed pose');
+  assert.deepEqual(samplePalaceLeg(reverse,now).pose,partial,'Retarget must not jump');
+  const firstFrame=samplePalaceLeg(reverse,now+16).pose;
+  assert.ok((firstFrame.angle-partial.angle)*direction<0,'Rotation must reverse on the next frame');
+  assert.ok(reverse.duration<outbound.duration,'Partial reversals must use remaining distance, not a full-turn duration');
+  assert.equal(retargetPalaceLeg(firstFrame,reverse,start.angle,now+16,observatorySlideX),reverse,'An unchanged destination must not restart easing every frame');
+  assert.deepEqual(samplePalaceLeg(reverse,now+reverse.duration).pose,start,'Reversal must reach its original stop exactly');
+}
+for(const [from,destination] of [[{angle:0,unfold:0},0],[{angle:0,unfold:1},null]]){
+  const outbound=retargetPalaceLeg(from,null,destination,0,observatorySlideX);
+  const now=outbound.duration*.4,partial=samplePalaceLeg(outbound,now).pose;
+  const reverse=retargetPalaceLeg(partial,outbound,destination===null?0:null,now,observatorySlideX);
+  const firstFrame=samplePalaceLeg(reverse,now+16).pose;
+  assert.ok((firstFrame.unfold-partial.unfold)*(destination===null?1:-1)>0,'Home lift must immediately reverse too');
+  assert.equal(firstFrame.angle,0,'Lift reversals must preserve the safe vertical route');
+  assert.deepEqual(samplePalaceLeg(reverse,now+reverse.duration).pose,from);
+}
+let quickPose={angle:0,unfold:1},quickLeg=null,quickTime=0;
+for(let cycle=0;cycle<40;cycle++){
+  const destination=cycle%2===0?Math.PI/2:0;
+  quickLeg=retargetPalaceLeg(quickPose,quickLeg,destination,quickTime,observatorySlideX);
+  if(quickLeg){quickTime+=80;quickPose=samplePalaceLeg(quickLeg,quickTime).pose;}
+  assert.ok(quickPose.angle>=0&&quickPose.angle<=Math.PI/2,'Repeated boundary crossings must not overshoot or accumulate turns');
+}
+quickLeg=retargetPalaceLeg(quickPose,quickLeg,0,quickTime,observatorySlideX);
+if(quickLeg)quickPose=samplePalaceLeg(quickLeg,quickTime+quickLeg.duration).pose;
+assert.deepEqual(quickPose,{angle:0,unfold:1},'Rapid reversals must settle at the latest section');
+console.log('PASS: immediate rotation/lift reversal, continuous poses, proportional timing, and 40 rapid boundary crossings.');
 const historyCode=transpile(readFileSync(new URL('../src/app/monument/ObservatoryHistoryMotion.ts',import.meta.url),'utf8'));
 const {createHistoryClearance}=await import(`data:text/javascript;base64,${Buffer.from(historyCode).toString('base64')}`);
 setObservatoryHome(world);

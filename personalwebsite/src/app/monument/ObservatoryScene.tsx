@@ -3,8 +3,8 @@ import {useEffect,useRef,useState} from "react";
 import type {RefObject} from "react";
 import * as THREE from "three";
 import {buildObservatory,observatorySlideX,setObservatoryHome,setObservatoryHomeTransition,setObservatoryTurn} from "./ObservatoryWorld";
-import {nextPalaceLeg} from "./ObservatoryMotion";
-import type {PalacePose} from "./ObservatoryMotion";
+import {nextPalaceLeg,retargetPalaceLeg,samplePalaceLeg} from "./ObservatoryMotion";
+import type {PalaceLeg,PalacePose} from "./ObservatoryMotion";
 import {createObservatoryEngraving} from "./ObservatoryEngraving";
 import {createObservatoryRenderer} from "./ObservatoryRenderer";
 import {createHistoryClearance} from "./ObservatoryHistoryMotion";
@@ -28,8 +28,8 @@ export default function ObservatoryScene({target,historyProgress,onMoving,layout
     const look=new THREE.Vector3(-.3,-.8,0);camera.position.copy(look).add(new THREE.Vector3(16,16,16));camera.lookAt(look);
     const compositor=createObservatoryRenderer(renderer,world,camera);
     let pose:PalacePose={angle:0,unfold:0},dirty=true;
-    let leg:{from:PalacePose;to:PalacePose;start:number;duration:number}|null=null;
-    let framing=0,frameTarget=0,frameLeg:{from:number;to:number;start:number}|null=null;
+    let leg:PalaceLeg|null=null;
+    let framing=0,frameTarget=0,frameLeg:{from:number;to:number;start:number;duration:number}|null=null;
     let width=1,height=1;
     const motionPreference=matchMedia("(prefers-reduced-motion: reduce)");
     const frameCamera=()=>{
@@ -57,27 +57,24 @@ export default function ObservatoryScene({target,historyProgress,onMoving,layout
       const historyAmount=historyProgress.current;
       const waitingForHistory=historyAmount>0&&target.current!==null;
       const desiredFrame=target.current===null||waitingForHistory?0:1;
-      if(desiredFrame!==frameTarget){frameTarget=desiredFrame;frameLeg={from:framing,to:frameTarget,start:time};}
+      if(desiredFrame!==frameTarget){frameTarget=desiredFrame;frameLeg={from:framing,to:frameTarget,start:time,duration:Math.max(1,1800*Math.abs(frameTarget-framing))};}
       if(frameLeg){
-        const t=motionPreference.matches?1:Math.min(1,(time-frameLeg.start)/1800),ease=t*t*(3-2*t);
+        const t=motionPreference.matches?1:Math.min(1,(time-frameLeg.start)/frameLeg.duration),ease=t*t*(3-2*t);
         framing=THREE.MathUtils.lerp(frameLeg.from,frameLeg.to,ease);dirty=true;
         if(t===1)frameLeg=null;
       }
-      if(!leg&&!waitingForHistory){
-        const next=nextPalaceLeg(pose,target.current);
-        if(next){
-          const lift=next.unfold!==pose.unfold;
-          const duration=lift?3200:2400*Math.max(1,Math.abs(next.angle-pose.angle)/(Math.PI/2),Math.abs(observatorySlideX(next.angle)-observatorySlideX(pose.angle))/1.2);
-          leg={from:{...pose},to:next,start:time,duration};onMoving?.(true);
-        }
+      if(!waitingForHistory){
+        const previousLeg=leg;
+        leg=retargetPalaceLeg(pose,leg,target.current,time,observatorySlideX);
+        if(leg!==previousLeg)onMoving?.(leg!==null);
       }
       if(leg){
-        const t=motionPreference.matches?1:Math.min(1,(time-leg.start)/leg.duration),ease=t*t*(3-2*t);
-        pose={angle:THREE.MathUtils.lerp(leg.from.angle,leg.to.angle,ease),unfold:THREE.MathUtils.lerp(leg.from.unfold,leg.to.unfold,ease)};
+        const sample=samplePalaceLeg(leg,time,motionPreference.matches);
+        pose=sample.pose;
         if(leg.from.unfold!==leg.to.unfold)setObservatoryHomeTransition(world,pose.unfold);
         else setObservatoryTurn(world,pose.angle);
         dirty=true;
-        if(t===1){pose=leg.to;leg=null;if(!nextPalaceLeg(pose,target.current))onMoving?.(false);}
+        if(sample.done){pose=leg.to;leg=null;if(!nextPalaceLeg(pose,target.current))onMoving?.(false);}
       }
       if(pose.unfold===0&&pose.angle===0)clearance.apply(historyAmount);
       const engravingDelta=Math.min(50,time-(lastEngravingTime||time))/1000;lastEngravingTime=time;

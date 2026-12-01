@@ -191,8 +191,11 @@ with the turquoise frame traveling farther to open clearance continuously.
 The endpoint is exactly Position 1. `ObservatoryMotion` then selects the shortest
 existing turn to the requested orientation. Returning Home uses the reverse
 route: turn to Position 1, then lower the frames. Each leg eases in and out.
-New requests received during movement take effect at the next leg boundary,
-so retargeting cannot teleport geometry or interrupt a checked path.
+New requests received during movement retarget immediately from the displayed
+pose. Reversals retrace the checked path without teleporting geometry; their
+duration scales with the remaining distance. A lift must still reach its safe
+turning height before rotation, and returning Home still turns to Position 1
+before lowering. The camera framing also reverses from its current position.
 
 The Home link and four category links expose all destinations: Work is
 Position 1, Projects is Position 2, Involvement is Position 3, and About is
@@ -236,8 +239,8 @@ previous category framing). The diagonal pan and
 pullback settle the palace toward the bottom-right beside the left reading column.
 This framing does not alter any mesh,
 shaft contact, or motion route. Changing destinations during the camera shift
-starts from the current framing; the structure still completes its checked
-mechanical animation legs. Reduced motion settles the framing immediately.
+starts from the current framing, with timing proportional to the remaining
+distance, just like the mechanical motion. Reduced motion settles the framing immediately.
 The Home zoom also follows shaft retraction, keeping the full-height spire in
 view during the return turn before enlarging the lowered Home structure.
 
