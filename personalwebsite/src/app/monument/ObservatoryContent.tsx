@@ -62,7 +62,7 @@ export function ObservatoryInvolvementDetails({item}:{item:InvolvementEntry}){
 export function ObservatoryProjectDetails({project}:{project:Project}){
   return <>
     {project.awards&&<p className="observatory-entry-award">{project.awards}</p>}
-    {project.description&&<p><ObservatoryInlineText text={project.description}/></p>}
+    {project.description&&project.description.split(/\n\s*\n/).map((paragraph,index)=><p key={index}><ObservatoryInlineText text={paragraph}/></p>)}
     {project.sections?.map(section=><section className="observatory-prose-block" key={section.title}><h3>{section.title}</h3><Paragraphs text={section.body}/>{section.items&&<ol>{section.items.map((item,index)=><li key={index}>{item}</li>)}</ol>}</section>)}
     {project.tools&&<p className="observatory-entry-tools"><span>Tools:</span> {project.tools}</p>}
     <div className="observatory-entry-links">{project.links.map(link=><a key={link.url} href={link.url} target="_blank" rel="noopener noreferrer">{link.label||linkLabels[link.type]}<ArrowUpRight className="observatory-external-arrow" size={14} aria-hidden="true"/></a>)}</div>

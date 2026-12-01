@@ -31,7 +31,7 @@ const {getInvolvements}=load(resolve(app,'src/data/involvementData.ts'));
 const work=read('work'),projects=read('projects'),involvement=read('involvement'),about=read('about');
 const authored={
   work:work.flatMap(job=>[job.role,job.company,`${job.startDate} - ${job.endDate}`,job.summary]),
-  projects:projects.flatMap(project=>[project.title,project.date,project.description,project.tools,...(project.awards?[project.awards]:[])]),
+  projects:projects.flatMap(project=>[project.title,project.date,...project.description.split(/\n\s*\n/),project.tools,...(project.awards?[project.awards]:[])]),
   involvement:involvement.flatMap(item=>[item.title,item.role,item.summary,...[item.date,item.whatIsIt,item.whatsMyRole].filter(Boolean),...(item.howItShapedMe??[]),...(item.highlights??[]),...(item.contributions??[]).flatMap(c=>[c.area,c.detail])]),
   about:[about.bio,about.education.institution,about.education.year,about.education.degree,...about.classes,...about.qa.flatMap(item=>[item.q,item.a])],
 };
@@ -79,7 +79,7 @@ for(const chapter of palaceChapters){
   assert.ok(position>lastSection,`${chapter.title} should be in the continuous reading order`);
   lastSection=position;
 }
-for(const text of [...authored.work,...authored.about,...projects.flatMap(p=>[p.title,p.date,p.description]),...involvement.flatMap(i=>[i.title,i.role,i.summary])]){
+for(const text of [...authored.work,...authored.about,...projects.flatMap(p=>[p.title,p.date,...p.description.split(/\n\s*\n/)]),...involvement.flatMap(i=>[i.title,i.role,i.summary])]){
   assert.ok(overviewHtml.includes(normalize(escape(text))),`Continuous overview lost authored content: ${text}`);
 }
 assert.ok(!overviewHtml.includes('<iframe'),'Media should load only when a detail is opened');

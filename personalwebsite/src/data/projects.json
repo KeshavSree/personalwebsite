@@ -21,7 +21,7 @@
     "id": "tara",
     "title": "Tara",
     "date": "Ongoing",
-    "description": "Tara is my augmentation of agentic productivity assistants, based on the thesis that a useful agent is both maximally accessible and maximally informed. It gathers and centralizes information relevant to me from 20+ sources, and exposes non-sensitive information to products like Dots, Duet, Muse etc. Tara is accessible via Siri, Discord, and Notion so that I can relay random ideas as soon as I get them. The end result is a centralized database of my life and ideas, **under my control.** This centralization resulted in an overflow of ideas which eventually motivated **TaraTODO**, my self completing todo list.",
+    "description": "Tara is my augmentation of agents like OpenAI dot, enabling them to be both maximally accessible and maximally informed. It gathers and centralizes information relevant to me from 20+ sources, and stores it as 'Personal Context'. It has multiple entryways throughout my personal tech including Siri, Discord, Text, and MacOS Hotkey. Finally, it categorizes all tasks and ideas based on autonomy level and risk, and automatically completes some tasks.\n\nTara enables my ideas by facilitating their storage and distribution.",
     "ragNarrative": "",
     "tools": "",
     "links": [],

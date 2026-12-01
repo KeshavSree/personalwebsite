@@ -24,7 +24,7 @@ function Preview({href,title,subtitle,date,logo,summary,links}:{href:string;titl
           {subtitle&&<p className="observatory-entry-subtitle">{subtitle}</p>}
         </div>
       </div>
-      {summary&&<p className="scrollfolio-summary"><ObservatoryInlineText text={summary}/></p>}
+      {summary&&summary.split(/\n\s*\n/).map((paragraph,index)=><p className="scrollfolio-summary" key={index}><ObservatoryInlineText text={paragraph}/></p>)}
       {links&&<div className="observatory-entry-links scrollfolio-preview-links">{links}</div>}
     </div>
     <ArrowRight className="scrollfolio-entry-arrow" size={18} aria-hidden="true"/>
