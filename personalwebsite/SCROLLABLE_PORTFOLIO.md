@@ -8,6 +8,8 @@ The reference for the interaction is https://www.karthikthyagarajan.com/.
 - There is no category navigation or separately scrolling reading panel.
 - The overview shows the first three entries in each catalog. A borderless
   Show more control opens the complete list when there are additional entries.
+  Opening preserves the current rows' viewport position; subsequent visits
+  restore the last reading position within that complete list.
   The original heading and first three rows translate into place with FLIP
   transforms; the remaining rows reveal from the third row's bottom using
   synchronized translation, clipping, and opacity, without animating layout height.

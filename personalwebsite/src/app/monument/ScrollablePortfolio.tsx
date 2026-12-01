@@ -49,6 +49,7 @@ export default function ScrollablePortfolio({overview,entries,contactLinks}:{ove
   const previousView=useRef<{detail:string|null;list:ListSection|null}>({detail:null,list:null});
   const openedHere=useRef(false),returnToEntry=useRef(false);
   const listPosition=useRef<number|null>(null),listOpenedHere=useRef(false);
+  const listReadingPositions=useRef(new Map<ListSection,number>());
   const listSnapshot=useRef<ListSnapshot>([]),animations=useRef<Animation[]>([]);
   const listAnimationsFor=useRef<ListSection|null>(null),reversingList=useRef(false);
   const finishListReturn=useRef<(()=>void)|null>(null),completedListReturn=useRef(false);
@@ -72,6 +73,7 @@ export default function ScrollablePortfolio({overview,entries,contactLinks}:{ove
 
   const reverseList=useCallback((category:ListSection,commit:()=>void)=>{
     if(reversingList.current)return true;
+    listReadingPositions.current.set(category,window.scrollY);
     if(matchMedia("(prefers-reduced-motion: reduce)").matches)return false;
     const shell=root.current,sectionElement=shell?.querySelector<HTMLElement>(`#${category}`);
     if(!shell||!sectionElement)return false;
@@ -193,7 +195,14 @@ export default function ScrollablePortfolio({overview,entries,contactLinks}:{ove
       link?.focus({preventScroll:true});
     }else if(previous.list!==expandedList){
       const category=expandedList??previous.list;
-      if(expandedList)window.scrollTo({top:0,behavior:"instant"});
+      if(expandedList){
+        const leading=root.current?.querySelector<HTMLElement>(`#${expandedList}>.scrollfolio-leading-entries`);
+        const before=listSnapshot.current.find(({element})=>element===leading);
+        // Keep the rows at the same viewport position when the surrounding
+        // overview is removed. Reopening a list restores its last reading spot.
+        const anchored=leading&&before?window.scrollY+leading.getBoundingClientRect().top-before.top:0;
+        window.scrollTo({top:listReadingPositions.current.get(expandedList)??Math.max(0,anchored),behavior:"instant"});
+      }
       else{
         const sectionElement=root.current?.querySelector<HTMLElement>(`#${category}`);
         const fallback=sectionElement?window.scrollY+sectionElement.getBoundingClientRect().top-56:0;
@@ -201,7 +210,7 @@ export default function ScrollablePortfolio({overview,entries,contactLinks}:{ove
       }
       const sectionElement=root.current?.querySelector<HTMLElement>(`#${category}`);
       const heading=sectionElement?.querySelector<HTMLElement>(".scrollfolio-section-heading");
-      const focusTarget=expandedList||listPosition.current===null?heading:sectionElement?.querySelector<HTMLElement>(".scrollfolio-show-more");
+      const focusTarget=expandedList?(sectionElement?.querySelector<HTMLElement>(".scrollfolio-extra-entries .scrollfolio-entry-open")??heading):listPosition.current===null?heading:sectionElement?.querySelector<HTMLElement>(".scrollfolio-show-more");
       focusTarget?.focus({preventScroll:true});
       if(!alreadyReversed&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
         let listOffset={x:0,y:0};
@@ -284,6 +293,7 @@ export default function ScrollablePortfolio({overview,entries,contactLinks}:{ove
     if(!next)return;
     event.preventDefault();
     overviewPosition.current=window.scrollY;lastLink.current=key;clickedLink.current=link;openedHere.current=true;
+    if(expandedList)listReadingPositions.current.set(expandedList,window.scrollY);
     window.history.pushState({portfolioDetail:key,overviewY:window.scrollY,listSection:expandedList,listOverviewY:listPosition.current},"",`#${key}`);
     window.dispatchEvent(new HashChangeEvent("hashchange"));
   };
