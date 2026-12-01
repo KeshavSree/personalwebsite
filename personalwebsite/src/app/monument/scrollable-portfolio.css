@@ -62,6 +62,7 @@
 .scrollfolio-detail ul {list-style:disc}
 .scrollfolio-back-bottom {margin-top:48px}
 .scrollfolio-extra-entries,.scrollfolio-list-back {display:none}
+.scrollfolio .scrollfolio-list-exit {z-index:3;pointer-events:none;overflow:clip}
 .scrollfolio-list-transition .scrollfolio-leading-entries,.scrollfolio-list-transition .scrollfolio-extra-entries {pointer-events:none}
 .scrollfolio-show-more {display:inline-flex;align-items:center;gap:8px;margin:4px 0 0;padding:12px 0;border:0;border-radius:0;background:none;color:var(--palace-muted);font:inherit;font-size:15px;cursor:pointer;transition:color .2s}
 .scrollfolio-show-more>svg {transition:transform .2s}

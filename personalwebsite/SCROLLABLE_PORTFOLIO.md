@@ -12,6 +12,10 @@ The reference for the interaction is https://www.karthikthyagarajan.com/.
   synchronized translation, clipping, and opacity, without animating layout height.
   Reduced motion skips these animations. Full-list hashes are shareable, and
   entry details opened from a full list return to that list with scroll restored.
+  Returning to the overview reverses the translation, collapses and fades the
+  outgoing extra rows, and fades the surrounding sections back in while restoring
+  the saved scroll position. The temporary outgoing layer is inert and removed
+  after the transition or cancellation.
 - The palace stays mounted beside the document and turns as the reader reaches
   each section. Mobile uses the existing faint, blurred background treatment.
 - Crossing a boundary again immediately redirects the palace from its current
