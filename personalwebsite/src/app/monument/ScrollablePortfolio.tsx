@@ -16,7 +16,13 @@ import "./scrollable-portfolio.css";
 const ObservatoryScene=dynamic(()=>import("./ObservatoryScene"),{ssr:false});
 type ListSection=Exclude<PalaceSection,"about">;
 type ListSnapshot={element:HTMLElement;top:number;left:number}[];
-type ExitPreview={element:HTMLElement;top:number;left:number;clipPath:string;opacity:string};
+const listTiming={duration:900,easing:"cubic-bezier(.22,.61,.36,1)",fill:"both" as const};
+const translationFrames=(x:number,y:number)=>[{transform:`translate(${x}px,${y}px)`},{transform:"translate(0,0)"}];
+const revealFrames=(x:number,y:number)=>[
+  {transform:`translate(${x}px,${y}px)`,clipPath:"inset(0 0 100% 0)",opacity:0},
+  {transform:"translate(0,0)",clipPath:"inset(0 0 0% 0)",opacity:1},
+];
+const backLinkFrames=[{opacity:0,offset:0},{opacity:0,offset:.2},{opacity:1,offset:.6},{opacity:1,offset:1}];
 const isListSection=(value:unknown):value is ListSection=>value==="work"||value==="projects"||value==="involvement";
 const listNoun=(section:ListSection)=>section==="work"?"jobs":section==="projects"?"projects":"involvements";
 
@@ -43,39 +49,71 @@ export default function ScrollablePortfolio({overview,entries,contactLinks}:{ove
   const openedHere=useRef(false),returnToEntry=useRef(false);
   const listPosition=useRef<number|null>(null),listOpenedHere=useRef(false);
   const listSnapshot=useRef<ListSnapshot>([]),animations=useRef<Animation[]>([]);
-  const exitPreview=useRef<ExitPreview|null>(null);
+  const listAnimationsFor=useRef<ListSection|null>(null),reversingList=useRef(false);
+  const finishListReturn=useRef<(()=>void)|null>(null),completedListReturn=useRef(false);
   const currentSection=useRef<PalaceSection|null>(null);
   const entry=entries.find(item=>`${item.section}/${item.slug}`===selected);
-  const captureList=useCallback((category:ListSection,leaving=false)=>{
+  const captureList=useCallback((category:ListSection)=>{
     listSnapshot.current=Array.from(root.current?.querySelectorAll<HTMLElement>(`#${category}>.scrollfolio-section-heading,#${category}>.scrollfolio-leading-entries`)??[]).map(element=>{
       const {top,left}=element.getBoundingClientRect();return {element,top,left};
     });
-    if(leaving){
-      exitPreview.current?.element.remove();exitPreview.current=null;
-      const extra=root.current?.querySelector<HTMLElement>(`#${category}>.scrollfolio-extra-entries`);
-      if(extra){
-        const bounds=extra.getBoundingClientRect(),style=getComputedStyle(extra);
-        const clipPath=style.clipPath==="none"?"inset(0 0 0% 0)":style.clipPath;
-        // Keep only the departing extra rows as a decorative exit layer. The
-        // original first three rows remain live and translate back in place.
-        const overlay=document.createElement("div"),copy=extra.cloneNode(true) as HTMLElement;
-        overlay.className="observatory-content scrollfolio-content scrollfolio-list-exit";
-        overlay.setAttribute("aria-hidden","true");overlay.inert=true;
-        Object.assign(overlay.style,{position:"fixed",left:`${bounds.left}px`,top:`${bounds.top}px`,width:`${bounds.width}px`,margin:"0",clipPath,opacity:style.opacity});
-        copy.removeAttribute("id");copy.style.display="block";copy.style.transform="none";
-        overlay.appendChild(copy);root.current?.appendChild(overlay);
-        exitPreview.current={element:overlay,top:bounds.top,left:bounds.left,clipPath,opacity:style.opacity};
-      }
-    }
   },[]);
   const cancelAnimations=useCallback(()=>{
     animations.current.forEach(animation=>animation.cancel());animations.current=[];
-    exitPreview.current?.element.remove();exitPreview.current=null;
+    listAnimationsFor.current=null;reversingList.current=false;finishListReturn.current=null;
     root.current?.classList.remove("scrollfolio-list-transition");
   },[]);
   useEffect(()=>{
-    window.addEventListener("resize",cancelAnimations);
-    return()=>{window.removeEventListener("resize",cancelAnimations);cancelAnimations();};
+    const resize=()=>{const finish=finishListReturn.current;cancelAnimations();finish?.();};
+    window.addEventListener("resize",resize);
+    return()=>{window.removeEventListener("resize",resize);cancelAnimations();};
+  },[cancelAnimations]);
+
+  const reverseList=useCallback((category:ListSection,commit:()=>void)=>{
+    if(reversingList.current)return true;
+    if(matchMedia("(prefers-reduced-motion: reduce)").matches)return false;
+    const shell=root.current,sectionElement=shell?.querySelector<HTMLElement>(`#${category}`);
+    if(!shell||!sectionElement)return false;
+    if(listAnimationsFor.current!==category||!animations.current.length||window.scrollY!==0){
+      // After a resize, deep link, or detail visit, rebuild the same enter
+      // timeline against the current layout, without displaying that layout.
+      cancelAnimations();
+      const fullScroll=window.scrollY;
+      const elements=Array.from(sectionElement.querySelectorAll<HTMLElement>(":scope>.scrollfolio-section-heading,:scope>.scrollfolio-leading-entries"));
+      shell.classList.remove("scrollfolio-list-mode");
+      const fallback=window.scrollY+sectionElement.getBoundingClientRect().top-56;
+      const returnScroll=listPosition.current??fallback;
+      window.scrollTo({top:returnScroll,behavior:"instant"});
+      const collapsed=elements.map(element=>element.getBoundingClientRect());
+      shell.classList.add("scrollfolio-list-mode");
+      window.scrollTo({top:fullScroll,behavior:"instant"});
+      let offset={x:0,y:0};
+      elements.forEach((element,index)=>{
+        const full=element.getBoundingClientRect(),x=collapsed[index].left-full.left,y=collapsed[index].top-full.top;
+        if(element.classList.contains("scrollfolio-leading-entries"))offset={x,y};
+        animations.current.push(element.animate(translationFrames(x,y),listTiming));
+      });
+      const extra=sectionElement.querySelector<HTMLElement>(".scrollfolio-extra-entries");
+      if(extra)animations.current.push(extra.animate(revealFrames(offset.x,offset.y),listTiming));
+      const backLink=sectionElement.querySelector<HTMLElement>(".scrollfolio-list-back");
+      if(backLink)animations.current.push(backLink.animate(backLinkFrames,listTiming));
+      animations.current.forEach(animation=>{animation.currentTime=listTiming.duration;});
+      listAnimationsFor.current=category;
+    }
+    const batch=animations.current;
+    reversingList.current=true;
+    const finish=()=>{completedListReturn.current=true;flushSync(commit);};
+    finishListReturn.current=finish;
+    // Reverse the actual enter animations, including their easing and the
+    // extra rows' reveal. Keep the full-list DOM until playback reaches zero.
+    batch.forEach(animation=>animation.reverse());
+    shell.classList.add("scrollfolio-list-transition");
+    void Promise.allSettled(batch.map(animation=>animation.finished)).then(()=>{
+      if(animations.current!==batch)return;
+      if(reversingList.current)finish();
+      else shell.classList.remove("scrollfolio-list-transition");
+    });
+    return true;
   },[cancelAnimations]);
 
   const showSection=useCallback((next:PalaceSection|null)=>{
@@ -109,14 +147,19 @@ export default function ScrollablePortfolio({overview,entries,contactLinks}:{ove
         lastLink.current=hash;setReturning(false);
         setSelected(hash);showSection(detail.section);
       }else if(fullList){
+        if(reversingList.current){
+          reversingList.current=false;finishListReturn.current=null;
+          animations.current.forEach(animation=>animation.reverse());
+        }
         if(!previous.detail&&previous.list!==fullList)captureList(fullList);
         listOpenedHere.current=window.history.state?.portfolioListOpened===true;
         listPosition.current=window.history.state?.portfolioList===fullList?window.history.state.overviewY??null:null;
         setReturning(!!previous.detail);setSelected(null);setExpandedList(fullList);showSection(fullList);
       }else{
         openedHere.current=false;
-        if(previous.list&&!previous.detail)captureList(previous.list,true);
-        setReturning(!!previous.detail);setSelected(null);setExpandedList(null);
+        const commit=()=>{setReturning(!!previous.detail);setSelected(null);setExpandedList(null);};
+        if(previous.list&&!previous.detail&&reverseList(previous.list,commit))return;
+        commit();
         // Existing shared category URLs become anchors in the continuous page.
         const category=palaceSectionFromHash(window.location.hash);
         if(!previous.detail&&!previous.list){
@@ -129,11 +172,11 @@ export default function ScrollablePortfolio({overview,entries,contactLinks}:{ove
     sync();
     window.addEventListener("hashchange",sync);window.addEventListener("popstate",sync);
     return()=>{window.history.scrollRestoration=original;window.removeEventListener("hashchange",sync);window.removeEventListener("popstate",sync);};
-  },[entries,showSection,captureList]);
+  },[entries,showSection,captureList,reverseList]);
 
   useLayoutEffect(()=>{
     const previous=previousView.current;
-    const departing=exitPreview.current;exitPreview.current=null;
+    const alreadyReversed=completedListReturn.current;completedListReturn.current=false;
     cancelAnimations();
     if(selected){
       window.scrollTo({top:0,behavior:"instant"});
@@ -159,57 +202,34 @@ export default function ScrollablePortfolio({overview,entries,contactLinks}:{ove
       const heading=sectionElement?.querySelector<HTMLElement>(".scrollfolio-section-heading");
       const focusTarget=expandedList||listPosition.current===null?heading:sectionElement?.querySelector<HTMLElement>(".scrollfolio-show-more");
       focusTarget?.focus({preventScroll:true});
-      if(!matchMedia("(prefers-reduced-motion: reduce)").matches){
-        const timing={duration:900,easing:"cubic-bezier(.22,.61,.36,1)"};
+      if(!alreadyReversed&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
         let listOffset={x:0,y:0};
         // FLIP the actual existing heading and first three rows. No copies,
         // layout scaling, or remounting that could make the text flicker.
         for(const {element,top,left} of listSnapshot.current){
           const bounds=element.getBoundingClientRect(),x=left-bounds.left,y=top-bounds.top;
           if(element.classList.contains("scrollfolio-leading-entries"))listOffset={x,y};
-          animations.current.push(element.animate([{transform:`translate(${x}px,${y}px)`},{transform:"translate(0,0)"}],timing));
+          animations.current.push(element.animate(translationFrames(x,y),listTiming));
         }
         if(expandedList){
           const extra=sectionElement?.querySelector<HTMLElement>(".scrollfolio-extra-entries");
-          if(extra)animations.current.push(extra.animate([
-            {transform:`translate(${listOffset.x}px,${listOffset.y}px)`,clipPath:"inset(0 0 100% 0)",opacity:0},
-            {transform:"translate(0,0)",clipPath:"inset(0 0 0% 0)",opacity:1},
-          ],timing));
+          if(extra)animations.current.push(extra.animate(revealFrames(listOffset.x,listOffset.y),listTiming));
           const backLink=sectionElement?.querySelector<HTMLElement>(".scrollfolio-list-back");
-          if(backLink)animations.current.push(backLink.animate([{opacity:0},{opacity:1}],{duration:350,delay:180,fill:"backwards"}));
-        }else{
-          const leading=sectionElement?.querySelector<HTMLElement>(".scrollfolio-leading-entries");
-          if(departing&&leading){
-            const destination=leading.getBoundingClientRect();
-            exitPreview.current=departing;
-            animations.current.push(departing.element.animate([
-              {transform:"translate(0,0)",clipPath:departing.clipPath,opacity:departing.opacity},
-              {transform:`translate(${destination.left-departing.left}px,${destination.bottom-departing.top}px)`,clipPath:"inset(0 0 100% 0)",opacity:0},
-            ],{...timing,fill:"forwards"}));
-          }
-          // Let the rest of the overview return gradually instead of popping
-          // in behind the collapsing rows when the saved scroll is restored.
-          const surroundings=root.current?.querySelectorAll<HTMLElement>(".scrollfolio-hero,.scrollfolio-footer,.scrollfolio-section");
-          surroundings?.forEach(element=>{
-            if(element!==sectionElement)animations.current.push(element.animate([{opacity:0},{opacity:0,offset:.18},{opacity:1}],timing));
-          });
-          const more=sectionElement?.querySelector<HTMLElement>(".scrollfolio-show-more");
-          if(more)animations.current.push(more.animate([{opacity:0},{opacity:1}],{duration:450,delay:300,fill:"backwards"}));
+          if(backLink)animations.current.push(backLink.animate(backLinkFrames,listTiming));
+          listAnimationsFor.current=expandedList;
         }
         const batch=animations.current;
         if(batch.length){
           root.current?.classList.add("scrollfolio-list-transition");
           void Promise.allSettled(batch.map(animation=>animation.finished)).then(()=>{
-            if(animations.current===batch){
+            if(animations.current===batch&&!reversingList.current){
               root.current?.classList.remove("scrollfolio-list-transition");
-              exitPreview.current?.element.remove();exitPreview.current=null;
             }
           });
         }
       }
       listSnapshot.current=[];
     }
-    if(departing&&exitPreview.current!==departing)departing.element.remove();
     previousView.current={detail:selected,list:expandedList};
   },[selected,expandedList,cancelAnimations]);
 

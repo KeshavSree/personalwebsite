@@ -4,6 +4,7 @@
 The reference for the interaction is https://www.karthikthyagarajan.com/.
 
 - Intro, Work, Projects, Involvement, and About appear in normal document flow.
+- The intro occupies a full viewport on desktop and mobile; Work starts below it.
 - There is no category navigation or separately scrolling reading panel.
 - The overview shows the first three entries in each catalog. A borderless
   Show more control opens the complete list when there are additional entries.
@@ -12,10 +13,11 @@ The reference for the interaction is https://www.karthikthyagarajan.com/.
   synchronized translation, clipping, and opacity, without animating layout height.
   Reduced motion skips these animations. Full-list hashes are shareable, and
   entry details opened from a full list return to that list with scroll restored.
-  Returning to the overview reverses the translation, collapses and fades the
-  outgoing extra rows, and fades the surrounding sections back in while restoring
-  the saved scroll position. The temporary outgoing layer is inert and removed
-  after the transition or cancellation.
+  Back plays those same enter animations backward, including their easing and
+  reveal, on the actual list elements. Only once playback reaches the collapsed
+  start does the overview layout return at the saved scroll position. There are
+  no cloned outgoing rows or separate exit fades. After a resize or detail visit,
+  the same timeline is rebuilt against the current layout before reversing.
 - The palace stays mounted beside the document and turns as the reader reaches
   each section. Mobile uses the existing faint, blurred background treatment.
 - Crossing a boundary again immediately redirects the palace from its current
