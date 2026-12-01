@@ -13,8 +13,9 @@ The reference for the interaction is https://www.karthikthyagarajan.com/.
   synchronized translation, clipping, and opacity, without animating layout height.
   Reduced motion skips these animations. Full-list hashes are shareable, and
   entry details opened from a full list return to that list with scroll restored.
-  Back plays those same enter animations backward, including their easing and
-  reveal, on the actual list elements. Only once playback reaches the collapsed
+  Back follows the same path and reveal with visual ease-out in its own direction,
+  on the actual list elements. The playhead is rebased when changing direction to
+  preserve the current position without a jump. Once playback reaches the collapsed
   start does the overview layout return at the saved scroll position. There are
   no cloned outgoing rows or separate exit fades. After a resize or detail visit,
   the same timeline is rebuilt against the current layout before reversing.

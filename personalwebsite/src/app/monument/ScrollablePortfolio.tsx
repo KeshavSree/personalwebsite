@@ -10,13 +10,14 @@ import {ArrowLeft} from "lucide-react";
 import {HomeAnswers,palaceFont} from "./ObservatoryIdentity";
 import {palaceDestination,palaceSectionFromHash} from "./ObservatoryNavigation";
 import type {PalaceSection} from "./ObservatoryNavigation";
+import {listEnterEasing,setListPlaybackDirection} from "./ScrollableListEasing";
 import "./observatory.css";
 import "./scrollable-portfolio.css";
 
 const ObservatoryScene=dynamic(()=>import("./ObservatoryScene"),{ssr:false});
 type ListSection=Exclude<PalaceSection,"about">;
 type ListSnapshot={element:HTMLElement;top:number;left:number}[];
-const listTiming={duration:900,easing:"cubic-bezier(.22,.61,.36,1)",fill:"both" as const};
+const listTiming={duration:900,easing:listEnterEasing,fill:"both" as const};
 const translationFrames=(x:number,y:number)=>[{transform:`translate(${x}px,${y}px)`},{transform:"translate(0,0)"}];
 const revealFrames=(x:number,y:number)=>[
   {transform:`translate(${x}px,${y}px)`,clipPath:"inset(0 0 100% 0)",opacity:0},
@@ -104,9 +105,9 @@ export default function ScrollablePortfolio({overview,entries,contactLinks}:{ove
     reversingList.current=true;
     const finish=()=>{completedListReturn.current=true;flushSync(commit);};
     finishListReturn.current=finish;
-    // Reverse the actual enter animations, including their easing and the
-    // extra rows' reveal. Keep the full-list DOM until playback reaches zero.
-    batch.forEach(animation=>animation.reverse());
+    // Retrace the same path with ease-out in the direction of travel. Keep the
+    // full-list DOM until the extra rows finish returning to their collapsed state.
+    batch.forEach(animation=>setListPlaybackDirection(animation,true));
     shell.classList.add("scrollfolio-list-transition");
     void Promise.allSettled(batch.map(animation=>animation.finished)).then(()=>{
       if(animations.current!==batch)return;
@@ -149,7 +150,7 @@ export default function ScrollablePortfolio({overview,entries,contactLinks}:{ove
       }else if(fullList){
         if(reversingList.current){
           reversingList.current=false;finishListReturn.current=null;
-          animations.current.forEach(animation=>animation.reverse());
+          animations.current.forEach(animation=>setListPlaybackDirection(animation,false));
         }
         if(!previous.detail&&previous.list!==fullList)captureList(fullList);
         listOpenedHere.current=window.history.state?.portfolioListOpened===true;
