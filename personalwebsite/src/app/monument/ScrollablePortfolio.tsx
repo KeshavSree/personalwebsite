@@ -241,6 +241,10 @@ export default function ScrollablePortfolio({overview,entries,contactLinks}:{ove
     let frame=0;
     const update=()=>{
       frame=0;
+      // Initial hash navigation owns the pose before its state update commits;
+      // the still-mounted overview observer must not overwrite it with Home.
+      const hash=window.location.hash.slice(1),[category,activity]=hash.split("/");
+      if(isListSection(category)&&(activity==="all"||entries.some(item=>`${item.section}/${item.slug}`===hash)))return;
       const readingLine=window.innerHeight*.32;
       let active:PalaceSection|null=null;
       for(const element of sections){
@@ -251,7 +255,7 @@ export default function ScrollablePortfolio({overview,entries,contactLinks}:{ove
     const onScroll=()=>{if(!frame)frame=requestAnimationFrame(update);};
     update();window.addEventListener("scroll",onScroll,{passive:true});window.addEventListener("resize",onScroll);
     return()=>{cancelAnimationFrame(frame);window.removeEventListener("scroll",onScroll);window.removeEventListener("resize",onScroll);};
-  },[entry,expandedList,showSection]);
+  },[entry,entries,expandedList,showSection]);
 
   const closeList=()=>{
     if(listOpenedHere.current){listOpenedHere.current=false;window.history.back();}

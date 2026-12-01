@@ -10,6 +10,8 @@ const code=transpile(source).replace('from "./ObservatoryArchitecture"',`from "$
 const {OBSERVATORY:d,SLATE_LAYER,buildObservatory,observatorySlideLimit,observatorySlideX,setObservatoryHome,setObservatoryHomeTransition,setObservatoryTurn}=await import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`);
 const motionCode=transpile(readFileSync(new URL('../src/app/monument/ObservatoryMotion.ts',import.meta.url),'utf8'));
 const {nextPalaceLeg,retargetPalaceLeg,samplePalaceLeg}=await import(`data:text/javascript;base64,${Buffer.from(motionCode).toString('base64')}`);
+const framingCode=transpile(readFileSync(new URL('../src/app/monument/ObservatoryFraming.ts',import.meta.url),'utf8'));
+const {createCrownFraming}=await import(`data:text/javascript;base64,${Buffer.from(framingCode).toString('base64')}`);
 const world=buildObservatory();
 const camera=new OrthographicCamera(-7,7,8,-8,.1,100);
 camera.position.set(16,16,16);camera.lookAt(0,0,0);camera.updateMatrixWorld();
@@ -384,6 +386,37 @@ historyParts.forEach((part,i)=>assert.ok(part.position.distanceTo(rest[i])<1e-10
 setObservatoryTurn(world,Math.PI/2);const categoryPose=historyParts.map(part=>part.position.clone());
 clearance.apply(0);clearance.reset();
 historyParts.forEach((part,i)=>assert.ok(part.position.distanceTo(categoryPose[i])<1e-10,'Category poses must stay untouched'));
+// Enlarged desktop framing must keep the actual crown geometry inside the top
+// margin, at every section stop and at intermediate Home expansion poses.
+const crownFraming=createCrownFraming(world.root);
+const crowns=world.root.getObjectsByProperty('name','reference-arched-spire');
+const look=new Vector3(-.3,-.8,0);camera.position.copy(look).add(new Vector3(16,16,16));camera.lookAt(look);
+const poses=[...[0,.25,.5,.75].map(unfold=>({angle:0,unfold})),...[0,Math.PI/2,Math.PI,3*Math.PI/2].map(angle=>({angle,unfold:1}))];
+const vertex=new Vector3();
+for(const [width,height] of [[1280,720],[1440,900],[1920,1080],[1024,768],[585,844]])for(const pose of poses)for(const framing of [0,.5,1]){
+  if(pose.unfold<1)setObservatoryHomeTransition(world,pose.unfold);else setObservatoryTurn(world,pose.angle);
+  const mobile=width<=760,extent=Math.max(8.2,6.2/(width/height));
+  camera.top=extent;camera.bottom=-extent;camera.left=-extent*width/height;camera.right=extent*width/height;
+  const homeZoom=mobile?1.03:1.04+(.96-1.04)*pose.unfold;
+  const readingZoom=mobile?.92*1.2:.99*(width>=1100&&height>=800?1.2:1);
+  camera.zoom=(homeZoom+(readingZoom-homeZoom)*framing)*(width>=1024?1.2:1);
+  const pan=mobile?0:framing*.105;
+  camera.setViewOffset(width,height,0,-pan*height,width,height);camera.updateProjectionMatrix();
+  const correction=crownFraming.requiredDownwardPan(camera,height);
+  camera.setViewOffset(width,height,0,-(pan+correction)*height,width,height);camera.updateProjectionMatrix();
+  world.root.updateMatrixWorld(true);
+  let top=height;
+  for(const crown of crowns)crown.traverse(mesh=>{
+    if(!mesh.isMesh)return;
+    const positions=mesh.geometry.attributes.position;
+    for(let i=0;i<positions.count;i++){
+      vertex.fromBufferAttribute(positions,i).applyMatrix4(mesh.matrixWorld).project(camera);
+      top=Math.min(top,(1-vertex.y)*height/2);
+    }
+  });
+  assert.ok(top>=Math.min(32,Math.max(20,height*.035))-1e-6,`Crown clips at ${width}x${height}, angle ${pose.angle}, unfold ${pose.unfold}, framing ${framing}`);
+}
+console.log('PASS: All crown vertices retain top headroom at five viewport sizes, four section stops and intermediate expansion/framing poses.');
 world.dispose();
 console.log('PASS: staggered history clearance, fog-depth drops, tiny passage nudge and reversible category restoration.');
 console.log('PASS: vertical Home, 241 lift samples, all four outbound/return routes, and restoration of original stops.');

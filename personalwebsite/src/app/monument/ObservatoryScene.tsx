@@ -8,6 +8,7 @@ import type {PalaceLeg,PalacePose} from "./ObservatoryMotion";
 import {createObservatoryEngraving} from "./ObservatoryEngraving";
 import {createObservatoryRenderer} from "./ObservatoryRenderer";
 import {createHistoryClearance} from "./ObservatoryHistoryMotion";
+import {createCrownFraming} from "./ObservatoryFraming";
 
 /** Shared palace runtime. Navigation supplies its destination; geometry stays mounted. */
 export default function ObservatoryScene({target,historyProgress,onMoving,layout="classic"}:{target:RefObject<number|null>;historyProgress:RefObject<number>;onMoving?:(moving:boolean)=>void;layout?:"classic"|"scroll"}){
@@ -22,6 +23,7 @@ export default function ObservatoryScene({target,historyProgress,onMoving,layout
     let renderPixelRatio=restingPixelRatio;
     renderer.setPixelRatio(renderPixelRatio);renderer.outputColorSpace=THREE.SRGBColorSpace;element.appendChild(renderer.domElement);
     const world=buildObservatory();setObservatoryHome(world);
+    const crownFraming=createCrownFraming(world.root);
     const clearance=createHistoryClearance(world);let lastHistoryProgress=0;
     const engravings=[createObservatoryEngraving(world),createObservatoryEngraving(world,"projects"),createObservatoryEngraving(world,"about"),createObservatoryEngraving(world,"involvement")];const engravingAngles=[0,Math.PI/2,3*Math.PI/2,Math.PI],engravingOpacities=[0,0,0,0],engravingGoals=[0,0,0,0],engravingFades=[false,false,false,false];let lastEngravingTime=0;
     const camera=new THREE.OrthographicCamera(-7,7,8,-8,.1,100);
@@ -45,7 +47,15 @@ export default function ObservatoryScene({target,historyProgress,onMoving,layout
       const center=mobile ? .53 : layout==="scroll"?(width>=1024?.79:.8):THREE.MathUtils.lerp(.56,.775,framing);
       const verticalPan=mobile?0:framing*.105;
       camera.setViewOffset(width,height,-(center-.5)*width,-verticalPan*height,width,height);
-      camera.updateProjectionMatrix();dirty=true;
+      camera.updateProjectionMatrix();
+      if(layout==="scroll"){
+        const headroom=crownFraming.requiredDownwardPan(camera,height);
+        if(headroom>0){
+          camera.setViewOffset(width,height,-(center-.5)*width,-(verticalPan+headroom)*height,width,height);
+          camera.updateProjectionMatrix();
+        }
+      }
+      dirty=true;
     };
     const resize=()=>{
       width=element.clientWidth;height=element.clientHeight;if(!width||!height)return;

@@ -20,6 +20,8 @@ The reference for the interaction is https://www.karthikthyagarajan.com/.
   the same timeline is rebuilt against the current layout before reversing.
 - The palace stays mounted beside the document and turns as the reader reaches
   each section. Mobile uses the existing faint, blurred background treatment.
+- Camera framing retains 20–32px of top clearance around all crowns throughout
+  expansion and turning, preserving the larger desktop scale without clipping.
 - Crossing a boundary again immediately redirects the palace from its current
   pose, including reversing a turn or Home lift already in progress.
 - Work, project, and involvement entries open optional detail views. Opening moves
