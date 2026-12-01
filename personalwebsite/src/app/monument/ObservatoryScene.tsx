@@ -8,7 +8,7 @@ import type {PalaceLeg,PalacePose} from "./ObservatoryMotion";
 import {createObservatoryEngraving} from "./ObservatoryEngraving";
 import {createObservatoryRenderer} from "./ObservatoryRenderer";
 import {createHistoryClearance} from "./ObservatoryHistoryMotion";
-import {createCrownFraming} from "./ObservatoryFraming";
+import {frameScrollablePalace} from "./ObservatoryFraming";
 
 /** Shared palace runtime. Navigation supplies its destination; geometry stays mounted. */
 export default function ObservatoryScene({target,historyProgress,onMoving,layout="classic"}:{target:RefObject<number|null>;historyProgress:RefObject<number>;onMoving?:(moving:boolean)=>void;layout?:"classic"|"scroll"}){
@@ -23,7 +23,6 @@ export default function ObservatoryScene({target,historyProgress,onMoving,layout
     let renderPixelRatio=restingPixelRatio;
     renderer.setPixelRatio(renderPixelRatio);renderer.outputColorSpace=THREE.SRGBColorSpace;element.appendChild(renderer.domElement);
     const world=buildObservatory();setObservatoryHome(world);
-    const crownFraming=createCrownFraming(world.root);
     const clearance=createHistoryClearance(world);let lastHistoryProgress=0;
     const engravings=[createObservatoryEngraving(world),createObservatoryEngraving(world,"projects"),createObservatoryEngraving(world,"about"),createObservatoryEngraving(world,"involvement")];const engravingAngles=[0,Math.PI/2,3*Math.PI/2,Math.PI],engravingOpacities=[0,0,0,0],engravingGoals=[0,0,0,0],engravingFades=[false,false,false,false];let lastEngravingTime=0;
     const camera=new THREE.OrthographicCamera(-7,7,8,-8,.1,100);
@@ -35,26 +34,21 @@ export default function ObservatoryScene({target,historyProgress,onMoving,layout
     let width=1,height=1;
     const motionPreference=matchMedia("(prefers-reduced-motion: reduce)");
     const frameCamera=()=>{
+      if(layout==="scroll"){
+        frameScrollablePalace(camera,width,height);dirty=true;return;
+      }
       const mobile=width<=760,aspect=width/height;
       const extent=Math.max(8.2,6.2/aspect);
       camera.top=extent;camera.bottom=-extent;camera.left=-extent*aspect;camera.right=extent*aspect;
       // Keep the full-height spire in view while the Home return finishes
       // turning. Enlarge it further only as the shafts actually retract.
-      const homeZoom=mobile?1.03:THREE.MathUtils.lerp(layout==="scroll"?1.04:1.22,.96,pose.unfold);
+      const homeZoom=mobile?1.03:THREE.MathUtils.lerp(1.22,.96,pose.unfold);
       const readingZoom=mobile ? .92*1.2 : .99*(width>=1100&&height>=800?1.2:1);
-      const desktopScale=layout==="scroll"&&width>=1024?1.2:1;
-      camera.zoom=THREE.MathUtils.lerp(homeZoom,readingZoom,framing)*desktopScale;
-      const center=mobile ? .53 : layout==="scroll"?(width>=1024?.79:.8):THREE.MathUtils.lerp(.56,.775,framing);
+      camera.zoom=THREE.MathUtils.lerp(homeZoom,readingZoom,framing);
+      const center=mobile ? .53 : THREE.MathUtils.lerp(.56,.775,framing);
       const verticalPan=mobile?0:framing*.105;
       camera.setViewOffset(width,height,-(center-.5)*width,-verticalPan*height,width,height);
       camera.updateProjectionMatrix();
-      if(layout==="scroll"){
-        const headroom=crownFraming.requiredDownwardPan(camera,height);
-        if(headroom>0){
-          camera.setViewOffset(width,height,-(center-.5)*width,-(verticalPan+headroom)*height,width,height);
-          camera.updateProjectionMatrix();
-        }
-      }
       dirty=true;
     };
     const resize=()=>{
@@ -67,7 +61,7 @@ export default function ObservatoryScene({target,historyProgress,onMoving,layout
       clearance.reset();
       const historyAmount=historyProgress.current;
       const waitingForHistory=historyAmount>0&&target.current!==null;
-      const desiredFrame=target.current===null||waitingForHistory?0:1;
+      const desiredFrame=layout==="scroll"||target.current===null||waitingForHistory?0:1;
       if(desiredFrame!==frameTarget){frameTarget=desiredFrame;frameLeg={from:framing,to:frameTarget,start:time,duration:Math.max(1,1800*Math.abs(frameTarget-framing))};}
       if(frameLeg){
         const t=motionPreference.matches?1:Math.min(1,(time-frameLeg.start)/frameLeg.duration),ease=t*t*(3-2*t);

@@ -1,27 +1,15 @@
 import * as THREE from "three";
 
-/** Cache each rigid crown's bounds; only its parent transform changes in motion. */
-export function createCrownFraming(root:THREE.Object3D){
-  const crowns=root.getObjectsByProperty("name","reference-arched-spire").map(object=>{
-    object.updateWorldMatrix(true,true);
-    const bounds=new THREE.Box3().setFromObject(object).applyMatrix4(object.matrixWorld.clone().invert());
-    const corners:THREE.Vector3[]=[];
-    for(const x of [bounds.min.x,bounds.max.x])for(const y of [bounds.min.y,bounds.max.y])for(const z of [bounds.min.z,bounds.max.z])corners.push(new THREE.Vector3(x,y,z));
-    return {object,corners};
-  });
-  const point=new THREE.Vector3();
-  return {
-    /** Extra downward view offset needed to keep every crown below the top inset. */
-    requiredDownwardPan(camera:THREE.OrthographicCamera,height:number){
-      const inset=Math.min(32,Math.max(20,height*.035));
-      const topLimit=1-2*inset/height;
-      let highest=-Infinity;
-      camera.updateMatrixWorld();
-      for(const {object,corners} of crowns){
-        object.updateWorldMatrix(true,false);
-        for(const corner of corners)highest=Math.max(highest,point.copy(corner).applyMatrix4(object.matrixWorld).project(camera).y);
-      }
-      return Math.max(0,(highest-topLimit)/2);
-    },
-  };
+/** Viewport-only framing keeps the foundation stationary through every pose. */
+export function frameScrollablePalace(camera:THREE.OrthographicCamera,width:number,height:number){
+  const aspect=width/height,extent=Math.max(8.2,6.2/aspect);
+  camera.top=extent;camera.bottom=-extent;camera.left=-extent*aspect;camera.right=extent*aspect;
+  // Leave room for the tallest expanded crown from the outset. Never pan or
+  // zoom in response to a moving part: that would move the entire foundation.
+  camera.zoom=width>=1024?1.18:1.08;
+  const center=width<=760?.53:width>=1024?.79:.8;
+  const verticalPan=width<=760?.035:.075;
+  camera.setViewOffset(width,height,-(center-.5)*width,-verticalPan*height,width,height);
+  camera.updateProjectionMatrix();
+  camera.updateMatrixWorld();
 }
