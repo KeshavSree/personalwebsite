@@ -1,6 +1,15 @@
 [
   {
     "role": "Software Engineer Intern",
+    "company": "IBM",
+    "logo": "/ibm-logo.svg",
+    "startDate": "Jan 2026",
+    "endDate": "May 2026",
+    "highlights": [],
+    "summary": "Incoming Spring 26"
+  },
+  {
+    "role": "Software Engineer Intern",
     "company": "NI @ Emerson",
     "logo": "/niglobal_logo.jpeg",
     "startDate": "May 2026",

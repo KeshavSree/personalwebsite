@@ -5,6 +5,13 @@ The reference for the interaction is https://www.karthikthyagarajan.com/.
 
 - Intro, Work, Projects, Involvement, and About appear in normal document flow.
 - There is no category navigation or separately scrolling reading panel.
+- The overview shows the first three entries in each catalog. A borderless
+  Show more control opens the complete list when there are additional entries.
+  The original heading and first three rows translate into place with FLIP
+  transforms; the remaining rows reveal from the third row's bottom using
+  synchronized translation, clipping, and opacity, without animating layout height.
+  Reduced motion skips these animations. Full-list hashes are shareable, and
+  entry details opened from a full list return to that list with scroll restored.
 - The palace stays mounted beside the document and turns as the reader reaches
   each section. Mobile uses the existing faint, blurred background treatment.
 - Crossing a boundary again immediately redirects the palace from its current

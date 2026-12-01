@@ -20,7 +20,8 @@ export default function PortfolioAnalytics(){
       const previousSection=lastView.current?.split("/")[0];
       lastView.current=key;
       if(section!==previousSection)track("Section Viewed",{section});
-      if(activity)track("Activity Opened",{section,activity});
+      if(activity==="all")track("Full List Opened",{section});
+      else if(activity)track("Activity Opened",{section,activity});
     };
     const click=(event:MouseEvent)=>{
       if(event.button!==0||!(event.target instanceof Element))return;

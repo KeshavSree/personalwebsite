@@ -14,8 +14,8 @@
 .scrollfolio-overview[hidden] {display:none}
 .scrollfolio-return {animation:scrollfolio-return .3s ease both}
 .scrollfolio-hero {position:relative;min-height:480px;padding:72px 5vw 80px}
-.scrollfolio-hero-copy {position:relative;z-index:1;width:var(--scrollfolio-column)}
-.scrollfolio-hero h1 {font-size:clamp(34px,4.1vw,58px);font-weight:300;line-height:1.12;letter-spacing:.005em;max-width:700px;margin:0 0 22px;text-wrap:balance}
+.scrollfolio-hero-copy {position:relative;z-index:1;width:var(--scrollfolio-column);container-type:inline-size}
+.scrollfolio-hero h1 {font-size:min(58px,7.8cqw);font-weight:300;line-height:1.12;letter-spacing:.005em;max-width:none;margin:0 0 22px;white-space:nowrap;text-wrap:nowrap}
 .scrollfolio-hero .observatory-currently-building {margin:28px 0 24px}
 .scrollfolio-contributions {position:absolute;right:5vw;top:0;display:flex;gap:12px;color:#b8cfdc;text-decoration:none}
 .scrollfolio-contributions-label {writing-mode:vertical-rl;transform:rotate(180deg);align-self:center;font-size:12px;letter-spacing:.16em}
@@ -31,6 +31,7 @@
 .scrollfolio-entry-open {position:absolute;inset:0;z-index:1}
 .scrollfolio-entry-open:focus-visible {outline:1px solid var(--palace-gold);outline-offset:6px}
 .scrollfolio-entry-logo {flex:none;width:48px;height:48px;object-fit:contain;border-radius:6px}
+.scrollfolio img[src="/ibm-logo.svg"] {background:#fff;padding:6px;object-fit:contain}
 .scrollfolio-entry-heading {display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px}
 .scrollfolio .observatory-content .scrollfolio-entry h3 {font-size:23px;font-weight:400;line-height:1.35;margin:0;transition:color .2s}
 .scrollfolio-entry-date {color:var(--palace-muted);font-size:12px;line-height:1.6;white-space:nowrap}
@@ -60,6 +61,20 @@
 .scrollfolio .scrollfolio-detail[data-entry-detail="tara"] h1 {font-weight:700}
 .scrollfolio-detail ul {list-style:disc}
 .scrollfolio-back-bottom {margin-top:48px}
+.scrollfolio-extra-entries,.scrollfolio-list-back {display:none}
+.scrollfolio-list-transition .scrollfolio-leading-entries,.scrollfolio-list-transition .scrollfolio-extra-entries {pointer-events:none}
+.scrollfolio-show-more {display:inline-flex;align-items:center;gap:8px;margin:4px 0 0;padding:12px 0;border:0;border-radius:0;background:none;color:var(--palace-muted);font:inherit;font-size:15px;cursor:pointer;transition:color .2s}
+.scrollfolio-show-more>svg {transition:transform .2s}
+.scrollfolio-show-more:hover,.scrollfolio-show-more:focus-visible {color:var(--palace-cream)}
+.scrollfolio-show-more:hover>svg {transform:translateY(2px)}
+.scrollfolio-list-mode .scrollfolio-hero,.scrollfolio-list-mode .scrollfolio-footer,.scrollfolio-list-mode .scrollfolio-section {display:none}
+.scrollfolio-list-mode[data-expanded-list="work"] #work,
+.scrollfolio-list-mode[data-expanded-list="projects"] #projects,
+.scrollfolio-list-mode[data-expanded-list="involvement"] #involvement {display:block}
+.scrollfolio-list-mode .scrollfolio-section {margin:0;min-height:100svh;padding:60px 0 96px}
+.scrollfolio-list-mode .scrollfolio-extra-entries {display:block}
+.scrollfolio-list-mode .scrollfolio-list-back {display:inline-flex;margin-bottom:30px}
+.scrollfolio-list-mode .scrollfolio-show-more {display:none}
 .scrollfolio-detail-mode .scrollfolio-scenery {opacity:.6}
 @keyframes scrollfolio-enter {from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:translateX(0)}}
 @keyframes scrollfolio-return {from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:translateX(0)}}
@@ -67,7 +82,6 @@
 @media(max-width:1100px) and (min-width:761px){
   .scrollfolio{--scrollfolio-column:55vw}
   .scrollfolio-hero{padding-top:64px;min-height:470px}
-  .scrollfolio-hero h1{font-size:42px}
   .scrollfolio-contributions{right:3vw}
   .scrollfolio-scenery{opacity:.65}
 }
@@ -80,7 +94,7 @@
   .scrollfolio-detail-mode .scrollfolio-scenery{opacity:.15}
   .scrollfolio .observatory-canvas{inset:0 -25% 0 -25%;opacity:1;filter:none}
   .scrollfolio-hero{min-height:400px;padding:48px 6vw 60px}
-  .scrollfolio-hero h1{font-size:clamp(32px,8vw,44px);line-height:1.14;margin-bottom:20px;text-wrap:balance}
+  .scrollfolio-hero h1{font-size:min(36px,7.8cqw);line-height:1.14;margin-bottom:20px}
   .scrollfolio-hero .observatory-home-answer{font-size:26px}
   .scrollfolio-hero .observatory-currently-building{margin:22px 0;font-size:17px}
   .scrollfolio .observatory-content{margin-left:6vw;mask-image:none}
@@ -96,6 +110,7 @@
   .scrollfolio #about .observatory-about-intro{flex-direction:column}
   .scrollfolio-footer{margin-left:6vw;padding-bottom:50px}
   .scrollfolio .scrollfolio-detail{padding:28px 0 60px}
+  .scrollfolio-list-mode .scrollfolio-section{padding:28px 0 60px}
   .scrollfolio-detail-heading{margin-top:28px}
   .scrollfolio .scrollfolio-detail h1{font-size:34px}
   .scrollfolio .observatory-entry-links{gap:14px}

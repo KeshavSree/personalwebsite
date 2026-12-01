@@ -86,8 +86,19 @@ assert.ok(!overviewHtml.includes('<iframe'),'Media should load only when a detai
 assert.ok(!overviewHtml.includes('<nav'),'The overview should not require category navigation');
 assert.equal(scrollProps.entries.length,work.length+projects.length+involvement.length);
 assert.equal(new Set(scrollProps.entries.map(e=>`${e.section}/${e.slug}`)).size,scrollProps.entries.length);
+for(const [section,items] of [['work',work],['projects',projects],['involvement',involvement]]){
+  const sectionHtml=overviewHtml.split(`<section id="${section}"`)[1].split('</section>')[0];
+  const leading=sectionHtml.split('<div class="scrollfolio-leading-entries">')[1].split('<div class="scrollfolio-extra-entries"')[0];
+  assert.equal((leading.match(/<article /g)??[]).length,Math.min(3,items.length),`${section}: preview must contain only the first three entries`);
+  assert.equal(sectionHtml.includes('data-expand-list='),items.length>3,`${section}: Show more should appear only for longer catalogs`);
+  if(items.length>3){
+    const extra=sectionHtml.split('<div class="scrollfolio-extra-entries"')[1];
+    assert.equal((extra.match(/<article /g)??[]).length,items.length-3,`${section}: all remaining entries must stay available`);
+  }
+}
 for(const entry of scrollProps.entries){
   assert.ok(overviewHtml.includes(`#${entry.section}/${entry.slug}`),`${entry.title}: detail link missing`);
   assert.ok(renderToStaticMarkup(React.createElement(React.Fragment,null,entry.body)).length>0,`${entry.title}: empty detail`);
 }
 console.log('PASS: Continuous overview preserves every summary, all four sections, unique detail links and deferred media.');
+console.log('PASS: Three-entry previews, conditional Show more controls, and complete additional catalogs.');

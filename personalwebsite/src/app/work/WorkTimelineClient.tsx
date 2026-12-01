@@ -55,7 +55,7 @@ export function WorkTimelineClient({ jobs }: Props) {
                 <p className="mt-1 text-[14.5px] text-[var(--color-ink-muted)]">
                   {job.company}
                 </p>
-                <ul className="mt-4 space-y-2.5">
+                {job.highlights.length>0?<ul className="mt-4 space-y-2.5">
                   {job.highlights.map((bullet, j) => (
                     <li
                       key={j}
@@ -65,7 +65,7 @@ export function WorkTimelineClient({ jobs }: Props) {
                       {bullet}
                     </li>
                   ))}
-                </ul>
+                </ul>:<p className="mt-4 text-[15px] leading-[1.65] text-[var(--color-ink)]">{job.summary}</p>}
               </div>
             </div>
           </li>
