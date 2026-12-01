@@ -13,10 +13,13 @@
 .scrollfolio .observatory-canvas canvas {width:100%;height:100%}
 .scrollfolio-overview[hidden] {display:none}
 .scrollfolio-return {animation:scrollfolio-return .3s ease both}
-.scrollfolio-hero {position:relative;min-height:100svh;padding:72px 5vw 80px}
-.scrollfolio-hero-copy {position:relative;z-index:1;width:var(--scrollfolio-column);container-type:inline-size}
-.scrollfolio-hero h1 {font-size:min(58px,7.8cqw);font-weight:300;line-height:1.12;letter-spacing:.005em;max-width:none;margin:0 0 22px;white-space:nowrap;text-wrap:nowrap}
-.scrollfolio-hero .observatory-currently-building {margin:28px 0 24px}
+.scrollfolio-hero {position:relative;display:flex;align-items:center;min-height:100svh;padding:72px 6vw 80px}
+.scrollfolio-hero-copy {position:relative;z-index:1;width:min(60vw,820px);container-type:inline-size}
+.scrollfolio-hero h1 {font-size:min(64px,8cqw);font-weight:300;line-height:1.12;letter-spacing:.005em;max-width:none;margin:0 0 24px;white-space:nowrap;text-wrap:nowrap}
+.scrollfolio-hero .observatory-home-answer {font-size:clamp(28px,2.65vw,36px)}
+.scrollfolio-hero .observatory-currently-building {margin:30px 0 26px;font-size:18px}
+.scrollfolio-hero .observatory-contact-links a {width:42px;height:42px;font-size:13px}
+.scrollfolio-hero .observatory-contact-links a:last-child {width:auto;padding-inline:17px}
 .scrollfolio-contributions {position:absolute;right:5vw;top:0;display:flex;gap:12px;color:#b8cfdc;text-decoration:none}
 .scrollfolio-contributions-label {writing-mode:vertical-rl;transform:rotate(180deg);align-self:center;font-size:12px;letter-spacing:.16em}
 .scrollfolio-contributions-grid {display:grid;grid-template-columns:repeat(7,22px);gap:4px}
@@ -93,10 +96,13 @@
   .scrollfolio-scenery{opacity:.17;filter:blur(4px)}
   .scrollfolio-detail-mode .scrollfolio-scenery{opacity:.15}
   .scrollfolio .observatory-canvas{inset:0 -25% 0 -25%;opacity:1;filter:none}
-  .scrollfolio-hero{padding:48px 6vw 60px}
-  .scrollfolio-hero h1{font-size:min(36px,7.8cqw);line-height:1.14;margin-bottom:20px}
-  .scrollfolio-hero .observatory-home-answer{font-size:26px}
-  .scrollfolio-hero .observatory-currently-building{margin:22px 0;font-size:17px}
+  .scrollfolio-hero{padding:48px 5vw 60px}
+  .scrollfolio-hero-copy{width:90vw}
+  .scrollfolio-hero h1{font-size:min(38px,8cqw);line-height:1.14;margin-bottom:22px}
+  .scrollfolio-hero .observatory-home-answer{font-size:28px}
+  .scrollfolio-hero .observatory-currently-building{margin:24px 0;font-size:18px}
+  .scrollfolio-hero .observatory-contact-links a{width:40px;height:40px;font-size:12px}
+  .scrollfolio-hero .observatory-contact-links a:last-child{width:auto}
   .scrollfolio .observatory-content{margin-left:6vw;mask-image:none}
   .scrollfolio-section{margin-bottom:72px;scroll-margin-top:32px}
   .scrollfolio .observatory-content .scrollfolio-section-heading{font-size:30px;margin-bottom:22px}
