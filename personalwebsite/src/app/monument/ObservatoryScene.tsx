@@ -2,7 +2,7 @@
 import {useEffect,useRef,useState} from "react";
 import type {RefObject} from "react";
 import * as THREE from "three";
-import {buildObservatory,observatorySlideX,setObservatoryHome,setObservatoryHomeTransition,setObservatoryTurn} from "./ObservatoryWorld";
+import {OBSERVATORY,buildObservatory,observatorySlideX,setObservatoryHome,setObservatoryHomeTransition,setObservatoryTurn} from "./ObservatoryWorld";
 import {nextPalaceLeg,retargetPalaceLeg,samplePalaceLeg} from "./ObservatoryMotion";
 import type {PalaceLeg,PalacePose} from "./ObservatoryMotion";
 import {createObservatoryEngraving} from "./ObservatoryEngraving";
@@ -11,7 +11,7 @@ import {createHistoryClearance} from "./ObservatoryHistoryMotion";
 import {frameScrollablePalace} from "./ObservatoryFraming";
 
 /** Shared palace runtime. Navigation supplies its destination; geometry stays mounted. */
-export default function ObservatoryScene({target,historyProgress,onMoving,layout="classic"}:{target:RefObject<number|null>;historyProgress:RefObject<number>;onMoving?:(moving:boolean)=>void;layout?:"classic"|"scroll"}){
+export default function ObservatoryScene({target,historyProgress,homeCaption,onMoving,layout="classic"}:{target:RefObject<number|null>;historyProgress:RefObject<number>;homeCaption?:RefObject<HTMLButtonElement|null>;onMoving?:(moving:boolean)=>void;layout?:"classic"|"scroll"}){
   const host=useRef<HTMLDivElement>(null);
   const [failed,setFailed]=useState(false);
   useEffect(()=>{
@@ -33,9 +33,34 @@ export default function ObservatoryScene({target,historyProgress,onMoving,layout
     let framing=0,frameTarget=0,frameLeg:{from:number;to:number;start:number;duration:number}|null=null;
     let width=1,height=1;
     const motionPreference=matchMedia("(prefers-reduced-motion: reduce)");
+    const captionAnchor=new THREE.Vector3(),captionDirection=new THREE.Vector3();
+    let previousCaption:HTMLButtonElement|null|undefined;
+    const positionHomeCaption=(caption:HTMLButtonElement)=>{
+      if(target.current!==null||!world.isHome){
+        caption.removeAttribute("data-positioned");
+        return;
+      }
+      const {slate,beam}=OBSERVATORY;
+      const railTop=(slate.top-slate.bottom+beam)/2;
+      // Project the caption anchor and the end of its available stretch of rail.
+      world.left.localToWorld(captionAnchor.set(1.55,railTop,-beam/2)).project(camera);
+      world.left.localToWorld(captionDirection.set(2.7,railTop,-beam/2)).project(camera);
+      const dx=(captionDirection.x-captionAnchor.x)*width/2;
+      const dy=(captionAnchor.y-captionDirection.y)*height/2;
+      const canvas=element.getBoundingClientRect();
+      const anchorX=canvas.left+(captionAnchor.x+1)*width/2;
+      const anchorY=canvas.top+(1-captionAnchor.y)*height/2;
+      // Leave room for the longer hover text on narrow screens.
+      const x=Math.min(anchorX,document.documentElement.clientWidth-86);
+      caption.style.left=`${x}px`;
+      caption.style.top=`${anchorY+(x-anchorX)*dy/dx-16}px`;
+      caption.style.setProperty("--caption-angle",`${Math.atan2(dy,dx)}rad`);
+      caption.style.setProperty("--caption-span",`${2*Math.hypot(dx,dy)}px`);
+      caption.setAttribute("data-positioned","");
+    };
     const frameCamera=()=>{
       if(layout==="scroll"){
-        frameScrollablePalace(camera,width,height);dirty=true;return;
+        frameScrollablePalace(camera,width,height,pose.unfold);dirty=true;return;
       }
       const mobile=width<=760,aspect=width/height;
       const extent=Math.max(8.2,6.2/aspect);
@@ -113,10 +138,14 @@ export default function ObservatoryScene({target,historyProgress,onMoving,layout
         renderPixelRatio=nextPixelRatio;renderer.setPixelRatio(renderPixelRatio);
         compositor.resize();dirty=true;
       }
-      if(dirty){frameCamera();compositor.render();dirty=false;}
+      if(dirty){frameCamera();compositor.render();}
+      const caption=homeCaption?.current;
+      if(caption&&(dirty||caption!==previousCaption))positionHomeCaption(caption);
+      previousCaption=caption;
+      dirty=false;
     });
     const repaint=()=>{dirty=true;};window.addEventListener("resize",repaint);
     return()=>{renderer.setAnimationLoop(null);observer.disconnect();window.removeEventListener("resize",repaint);compositor.dispose();engravings.forEach(engraving=>engraving.dispose());world.dispose();renderer.dispose();renderer.domElement.remove();};
-  },[target,historyProgress,onMoving,layout]);
+  },[target,historyProgress,homeCaption,onMoving,layout]);
   return <div className="observatory-canvas" ref={host} role="img" aria-label="A rose-stone palace with two rising towers connecting an ivory sliding path and a turquoise impossible rotating passage">{failed&&<p>WebGL is unavailable.</p>}</div>;
 }

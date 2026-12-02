@@ -1,11 +1,11 @@
 "use client";
 
 import {useCallback,useEffect,useLayoutEffect,useRef,useState} from "react";
-import type {MouseEvent,ReactNode} from "react";
+import type {MouseEvent,ReactNode,RefObject} from "react";
 import {flushSync} from "react-dom";
 import Image from "next/image";
 import dynamic from "next/dynamic";
-import {ArrowLeft} from "lucide-react";
+import {ArrowLeft,ChevronDown} from "lucide-react";
 // import ScrollableContributions from "./ScrollableContributions";
 import {HomeAnswers,palaceFont} from "./ObservatoryIdentity";
 import {palaceDestination,palaceSectionFromHash} from "./ObservatoryNavigation";
@@ -25,18 +25,44 @@ export type ScrollableEntry={
   body:ReactNode;
 };
 
+type Swipe={from:string|null;to:string|null;scrollY:number};
+
+function HomePalaceCaption({anchor}:{anchor:RefObject<HTMLButtonElement|null>}){
+  const [revealed,setRevealed]=useState(false);
+  return <button ref={anchor} type="button" className="scrollfolio-palace-caption"
+    aria-label="Why impossible structures?" aria-describedby="scrollfolio-palace-answer"
+    aria-pressed={revealed} onClick={()=>setRevealed(value=>!value)}>
+    <span aria-hidden="true">Why impossible structures?</span>
+    <span id="scrollfolio-palace-answer">I strive to build the impossible.</span>
+  </button>;
+}
+
+function SwipeView({id,active,swipe,children}:{id:string|null;active:boolean;swipe:Swipe|null;children:ReactNode}){
+  const leaving=!active&&swipe?.from===id;
+  const entering=active&&swipe?.to===id;
+  const direction=swipe?.to===null?"back":"forward";
+  const animation=leaving?`exit-${direction}`:entering?`enter-${direction}`:undefined;
+  return <div className="scrollfolio-swipe-view" hidden={!active&&!leaving} inert={leaving} data-swipe={animation}>
+    <div style={leaving?{position:"relative",top:-swipe.scrollY}:undefined}>{children}</div>
+  </div>;
+}
+
 /** One document with inline previews and optional deep reading. */
 export default function ScrollablePortfolio({overview,entries,contactLinks}:{overview:ReactNode;entries:ScrollableEntry[];contactLinks:ReactNode}){
   const [selected,setSelected]=useState<string|null>(null);
   const [section,setSection]=useState<PalaceSection|null>(null);
-  const [returning,setReturning]=useState(false);
+  const [swipe,setSwipe]=useState<Swipe|null>(null);
+  const [atTop,setAtTop]=useState(true);
   const target=useRef<number|null>(null),historyProgress=useRef(0);
   const root=useRef<HTMLDivElement>(null),detailHeading=useRef<HTMLHeadingElement>(null);
+  const homeCaption=useRef<HTMLButtonElement>(null);
   const overviewPosition=useRef(0),lastLink=useRef<string|null>(null);
   const clickedLink=useRef<HTMLAnchorElement|null>(null);
   const previousDetail=useRef<string|null>(null),openedHere=useRef(false),returnToEntry=useRef(false);
   const currentSection=useRef<PalaceSection|null>(null);
   const entry=entries.find(item=>`${item.section}/${item.slug}`===selected);
+  const outgoingEntry=swipe?.from?entries.find(item=>`${item.section}/${item.slug}`===swipe.from):undefined;
+  const detailViews=outgoingEntry&&outgoingEntry!==entry?[entry,outgoingEntry]:[entry];
 
   const showSection=useCallback((next:PalaceSection|null)=>{
     target.current=palaceDestination(next);
@@ -50,17 +76,22 @@ export default function ScrollablePortfolio({overview,entries,contactLinks}:{ove
   useEffect(()=>{
     const original=window.history.scrollRestoration;
     window.history.scrollRestoration="manual";
-    const sync=()=>{
+    const sync=(initial=false)=>{
       const hash=window.location.hash.slice(1);
       const detail=entries.find(item=>`${item.section}/${item.slug}`===hash);
+      const next=detail?hash:null;
+      if(!initial&&previousDetail.current!==next){
+        const reduceMotion=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        setSwipe(reduceMotion?null:{from:previousDetail.current,to:next,scrollY:window.scrollY});
+      }
+      setSelected(next);
       if(detail){
         openedHere.current=window.history.state?.portfolioDetail===hash;
         if(openedHere.current)overviewPosition.current=window.history.state.overviewY??0;
         if(clickedLink.current?.hash.slice(1)!==hash)clickedLink.current=null;
-        lastLink.current=hash;setReturning(false);setSelected(hash);showSection(detail.section);
+        lastLink.current=hash;showSection(detail.section);
       }else{
         openedHere.current=false;
-        setReturning(!!previousDetail.current);setSelected(null);
         const [category,activity]=hash.split("/");
         // Previously shared full-list URLs now expand the section in place.
         if(isListSection(category)&&activity==="all")window.dispatchEvent(new CustomEvent("portfolio:expand-section",{detail:{section:category,immediate:true}}));
@@ -70,9 +101,17 @@ export default function ScrollablePortfolio({overview,entries,contactLinks}:{ove
         }
       }
     };
-    sync();window.addEventListener("hashchange",sync);window.addEventListener("popstate",sync);
-    return()=>{window.history.scrollRestoration=original;window.removeEventListener("hashchange",sync);window.removeEventListener("popstate",sync);};
+    const onHistoryChange=()=>sync();
+    sync(true);window.addEventListener("hashchange",onHistoryChange);window.addEventListener("popstate",onHistoryChange);
+    return()=>{window.history.scrollRestoration=original;window.removeEventListener("hashchange",onHistoryChange);window.removeEventListener("popstate",onHistoryChange);};
   },[entries,showSection]);
+
+  useEffect(()=>{
+    if(!swipe)return;
+    // Also release the outgoing view if the CSS animation is interrupted.
+    const timer=window.setTimeout(()=>setSwipe(current=>current===swipe?null:current),420);
+    return()=>window.clearTimeout(timer);
+  },[swipe]);
 
   useLayoutEffect(()=>{
     if(selected){
@@ -97,6 +136,7 @@ export default function ScrollablePortfolio({overview,entries,contactLinks}:{ove
     let frame=0;
     const update=()=>{
       frame=0;
+      setAtTop(window.scrollY<=0);
       const hash=window.location.hash.slice(1);
       // Hash details own their pose before their state update commits.
       if(entries.some(item=>`${item.section}/${item.slug}`===hash))return;
@@ -137,27 +177,39 @@ export default function ScrollablePortfolio({overview,entries,contactLinks}:{ove
 
   return <div ref={root} className={`observatory-study scrollfolio ${palaceFont.variable} ${entry?"scrollfolio-detail-mode":""} ${section?"scrollfolio-reading":""}`} data-section={section??"home"} onKeyDown={event=>{if(event.key==="Escape"&&entry)back();}}>
     <a className="observatory-skip" href="#work">Skip to content</a>
-    <div className="scrollfolio-scenery" aria-hidden="true"><ObservatoryScene target={target} historyProgress={historyProgress} layout="scroll"/></div>
-    <div className={`scrollfolio-overview ${returning?"scrollfolio-return":""}`} hidden={!!entry} onClick={open}>
-      <header className="scrollfolio-hero">
-        <div className="scrollfolio-hero-copy">
-          <h1>Who is Keshav Sreekantham?</h1><HomeAnswers/>
-          <p className="observatory-currently-building">Currently building <a href="#projects/tara">Tara <span aria-hidden="true">→</span></a></p>
-          {contactLinks}
+    <div className="scrollfolio-scenery" aria-hidden="true"><ObservatoryScene target={target} historyProgress={historyProgress} homeCaption={homeCaption} layout="scroll"/></div>
+    <SwipeView id={null} active={!entry} swipe={swipe}>
+      <div className="scrollfolio-overview" onClick={open}>
+        <header className="scrollfolio-hero">
+          <div className="scrollfolio-hero-copy">
+            <h1>Who is Keshav Sreekantham?</h1><HomeAnswers/>
+            <p className="observatory-currently-building">Currently building <a href="#projects/tara">Tara <span aria-hidden="true">→</span></a></p>
+            {contactLinks}
+          </div>
+          {!section&&!entry&&<HomePalaceCaption anchor={homeCaption}/>}
+          {atTop&&<a className="scrollfolio-scroll-cue" href="#work" aria-label="Scroll to Work">
+            <ChevronDown size={40} strokeWidth={1.5} aria-hidden="true"/>
+          </a>}
+          {/* <ScrollableContributions/> */}
+        </header>
+        <div className="observatory-content scrollfolio-content">{overview}</div>
+        <footer className="scrollfolio-footer"><p>Let&apos;s talk.</p><a href="mailto:keshav.sreekantham@gmail.com">keshav.sreekantham@gmail.com</a>{contactLinks}</footer>
+      </div>
+    </SwipeView>
+    {detailViews.map(item=>{
+      if(!item)return null;
+      const id=`${item.section}/${item.slug}`,active=id===selected;
+      return <SwipeView key={id} id={id} active={active} swipe={swipe}>
+        <div className="observatory-content scrollfolio-content scrollfolio-detail" data-entry-detail={item.slug}>
+          <a className="scrollfolio-back" href={`#${item.section}`} onClick={event=>{if(!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey){event.preventDefault();back();}}}><ArrowLeft size={16} aria-hidden="true"/> Back to overview</a>
+          <header className="scrollfolio-detail-heading">
+            {item.logo&&<Image src={item.logo} alt="" width={48} height={48}/>}
+            <div><p className="observatory-entry-subtitle">{item.subtitle}</p><h1 ref={active?detailHeading:undefined} tabIndex={-1}>{item.title}</h1></div>
+          </header>
+          {item.body}
+          <button className="scrollfolio-back scrollfolio-back-bottom" onClick={back}><ArrowLeft size={16} aria-hidden="true"/> Back to overview</button>
         </div>
-        {/* <ScrollableContributions/> */}
-      </header>
-      <div className="observatory-content scrollfolio-content">{overview}</div>
-      <footer className="scrollfolio-footer"><p>Let&apos;s talk.</p><a href="mailto:keshav.sreekantham@gmail.com">keshav.sreekantham@gmail.com</a>{contactLinks}</footer>
-    </div>
-    {entry&&<div className="observatory-content scrollfolio-content scrollfolio-detail" key={selected} data-entry-detail={entry.slug}>
-      <a className="scrollfolio-back" href={`#${entry.section}`} onClick={event=>{if(!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey){event.preventDefault();back();}}}><ArrowLeft size={16} aria-hidden="true"/> Back to overview</a>
-      <header className="scrollfolio-detail-heading">
-        {entry.logo&&<Image src={entry.logo} alt="" width={48} height={48}/>}
-        <div><p className="observatory-entry-subtitle">{entry.subtitle}</p><h1 ref={detailHeading} tabIndex={-1}>{entry.title}</h1></div>
-      </header>
-      {entry.body}
-      <button className="scrollfolio-back scrollfolio-back-bottom" onClick={back}><ArrowLeft size={16} aria-hidden="true"/> Back to overview</button>
-    </div>}
+      </SwipeView>;
+    })}
   </div>;
 }

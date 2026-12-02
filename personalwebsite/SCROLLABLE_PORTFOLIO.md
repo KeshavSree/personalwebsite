@@ -16,9 +16,9 @@ The reference for the interaction is https://www.karthikthyagarajan.com/.
   relevant section inline while keeping the entire overview available.
 - The palace stays mounted beside the document and turns as the reader reaches
   each section. Mobile uses the existing faint, blurred background treatment.
-- Camera framing uses a slightly smaller, lower placement sized for the fully
-  expanded palace. Scale and vertical position stay fixed through every pose,
-  keeping the foundation stationary and the crowns inside the viewport.
+- The camera zooms in and frames the palace slightly farther left as it
+  compresses into Home. Fully expanded poses share one framing that keeps
+  the crowns inside the viewport.
 - Crossing a boundary again immediately redirects the palace from its current
   pose, including reversing a turn or Home lift already in progress.
 - Work, project, and involvement entries open optional detail views. Opening moves

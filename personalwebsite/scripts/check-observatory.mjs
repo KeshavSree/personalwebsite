@@ -386,35 +386,37 @@ historyParts.forEach((part,i)=>assert.ok(part.position.distanceTo(rest[i])<1e-10
 setObservatoryTurn(world,Math.PI/2);const categoryPose=historyParts.map(part=>part.position.clone());
 clearance.apply(0);clearance.reset();
 historyParts.forEach((part,i)=>assert.ok(part.position.distanceTo(categoryPose[i])<1e-10,'Category poses must stay untouched'));
-// Fixed viewport framing must fit crowns throughout motion without pushing
-// stationary foundation landmarks down to compensate for the taller parts.
+// The closer Home view must keep the crowns clear through the lift and turn.
 const crowns=world.root.getObjectsByProperty('name','reference-arched-spire');
 const look=new Vector3(-.3,-.8,0);camera.position.copy(look).add(new Vector3(16,16,16));camera.lookAt(look);
 const poses=[...Array.from({length:21},(_,i)=>({angle:0,unfold:i/20})),...Array.from({length:73},(_,i)=>({angle:i*Math.PI/36,unfold:1}))];
 const vertex=new Vector3();
-const foundation=[new Vector3(-3,-6,2),new Vector3(0,-6,0),new Vector3(3,-6,-2)];
 const viewports=[[1280,720],[1440,900],[1920,1080],[1024,768],[844,390],[585,844],[390,844]];
 for(const [width,height] of viewports){
- frameScrollablePalace(camera,width,height);
- const restingFoundation=foundation.map(point=>point.clone().project(camera));
+ frameScrollablePalace(camera,width,height,1);
+ const expandedZoom=camera.zoom;
+ const expandedProjection=camera.projectionMatrix.clone();
  for(const pose of poses){
   if(pose.unfold<1)setObservatoryHomeTransition(world,pose.unfold);else setObservatoryTurn(world,pose.angle);
-  frameScrollablePalace(camera,width,height);
-  foundation.forEach((point,i)=>assert.ok(point.clone().project(camera).distanceTo(restingFoundation[i])<1e-12,'Foundation moves during palace motion'));
+  frameScrollablePalace(camera,width,height,pose.unfold);
+  if(pose.unfold===0)assert.ok(camera.zoom>=expandedZoom*1.25,'Compressed Home pose must have a visibly closer view');
+  if(pose.unfold===1)assert.ok(camera.projectionMatrix.equals(expandedProjection),'Expanded palace must keep fixed framing');
   world.root.updateMatrixWorld(true);
-  let top=height;
+  let top=height,right=0;
   for(const crown of crowns)crown.traverse(mesh=>{
     if(!mesh.isMesh)return;
     const positions=mesh.geometry.attributes.position;
     for(let i=0;i<positions.count;i++){
       vertex.fromBufferAttribute(positions,i).applyMatrix4(mesh.matrixWorld).project(camera);
       top=Math.min(top,(1-vertex.y)*height/2);
+      right=Math.max(right,(1+vertex.x)*width/2);
     }
   });
   assert.ok(top>=Math.min(32,Math.max(20,height*.035))-1e-6,`Crown clips at ${width}x${height}, angle ${pose.angle}, unfold ${pose.unfold}`);
+  if(pose.unfold===0)assert.ok(right<=width-12,`Rightmost Home crown clips at ${width}x${height}`);
  }
 }
-console.log('PASS: Fixed foundation and crown headroom at seven viewport sizes, 21 expansion poses and 73 rotation poses.');
+console.log('PASS: Closer Home zoom and crown headroom at seven viewport sizes, 21 expansion poses and 73 rotation poses.');
 world.dispose();
 console.log('PASS: staggered history clearance, fog-depth drops, tiny passage nudge and reversible category restoration.');
 console.log('PASS: vertical Home, 241 lift samples, all four outbound/return routes, and restoration of original stops.');
