@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Created with Inkscape (http://www.inkscape.org/) -->
-<svg version="1.1" id="IBM_logo_8-bar_blue" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" width="1075px" height="401.15px" viewBox="0 0 1075 401.15" enable-background="new 0 0 1000 401.15" xml:space="preserve">
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
 <title>Logo International Business Machines Corporation</title>
-<g id="IBM_logo" fill="#1f70c1">
+<rect width="128" height="128" fill="#fff"/>
+<g id="IBM_logo" fill="#1f70c1" transform="translate(16 46.09) scale(0.0893023)">
 	<g id="I">
 		<rect y="373.17" width="194.43" height="27.932"/>
 		<rect y="319.83" width="194.43" height="27.932"/>

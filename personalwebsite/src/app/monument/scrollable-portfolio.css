@@ -48,8 +48,13 @@
 .scrollfolio-scroll-cue {
   position:absolute;top:calc(100svh - 68px - env(safe-area-inset-bottom,0px));z-index:2;
   left:calc(var(--hero-gutter) + var(--hero-copy-width) / 2);
-  display:grid;place-items:center;width:52px;height:52px;transform:translateX(-50%);
-  color:var(--palace-cream);border-radius:50%;transition:color .2s;
+  display:grid;place-items:center;width:52px;height:52px;transform:translate(-50%,0);
+  color:var(--palace-cream);border-radius:50%;
+  transition:color .2s,opacity .24s ease-out,transform .28s ease-out,visibility 0s;
+}
+.scrollfolio-scroll-cue[data-away="true"] {
+  opacity:0;transform:translate(-50%,112px);visibility:hidden;pointer-events:none;
+  transition-delay:0s,0s,0s,.28s;
 }
 .scrollfolio-scroll-cue svg {filter:drop-shadow(0 1px 3px #172f35);transition:transform .2s}
 .scrollfolio-scroll-cue:hover {color:var(--palace-gold)}
@@ -86,7 +91,6 @@
 .scrollfolio-entry-open {position:absolute;inset:0;z-index:1}
 .scrollfolio-entry-open:focus-visible {outline:1px solid var(--palace-gold);outline-offset:6px}
 .scrollfolio-entry-logo {flex:none;width:48px;height:48px;object-fit:contain;border-radius:6px}
-.scrollfolio img[src="/ibm-logo.svg"] {background:#fff;padding:6px;object-fit:contain}
 .scrollfolio-entry-heading {display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px}
 .scrollfolio .observatory-content .scrollfolio-entry h3 {font-size:23px;font-weight:400;line-height:1.35;margin:0;transition:color .2s}
 .scrollfolio-entry-date {color:var(--palace-muted);font-size:12px;line-height:1.6;white-space:nowrap}

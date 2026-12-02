@@ -187,7 +187,7 @@ export default function ScrollablePortfolio({overview,entries,contactLinks}:{ove
             {contactLinks}
           </div>
           {!section&&!entry&&<HomePalaceCaption anchor={homeCaption}/>}
-          {atTop&&<a className="scrollfolio-scroll-cue" href="#work" aria-label="Scroll to Work">
+          {!section&&<a className="scrollfolio-scroll-cue" href="#work" aria-label="Scroll to Work" data-away={!atTop} inert={!atTop}>
             <ChevronDown size={40} strokeWidth={1.5} aria-hidden="true"/>
           </a>}
           {/* <ScrollableContributions/> */}
