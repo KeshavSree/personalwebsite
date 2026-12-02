@@ -47,6 +47,42 @@ function SwipeView({id,active,swipe,children}:{id:string|null;active:boolean;swi
   </div>;
 }
 
+function EntryDetail({entry,heading,onBack}:{entry:ScrollableEntry;heading?:RefObject<HTMLHeadingElement|null>;onBack:()=>void}){
+  const panel=useRef<HTMLDivElement>(null);
+  const content=useRef<HTMLDivElement>(null);
+  const [needsBottomBack,setNeedsBottomBack]=useState(false);
+
+  useLayoutEffect(()=>{
+    if(!heading||!panel.current||!content.current)return;
+    const detail=panel.current;
+    const body=content.current;
+    const update=()=>{
+      const contentHeight=body.getBoundingClientRect().bottom-detail.getBoundingClientRect().top;
+      setNeedsBottomBack(contentHeight>window.innerHeight+1);
+    };
+    update();
+    const observer=new ResizeObserver(update);
+    observer.observe(body);
+    window.addEventListener("resize",update);
+    return()=>{
+      observer.disconnect();
+      window.removeEventListener("resize",update);
+    };
+  },[heading]);
+
+  return <div ref={panel} className="observatory-content scrollfolio-content scrollfolio-detail" data-entry-detail={entry.slug}>
+    <div ref={content} className="scrollfolio-detail-content">
+      <a className="scrollfolio-back" href={`#${entry.section}`} onClick={event=>{if(!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey){event.preventDefault();onBack();}}}><ArrowLeft size={16} aria-hidden="true"/> Back to overview</a>
+      <header className="scrollfolio-detail-heading">
+        {entry.logo&&<Image src={entry.logo} alt="" width={48} height={48}/>}
+        <div><p className="observatory-entry-subtitle">{entry.subtitle}</p><h1 ref={heading} tabIndex={-1}>{entry.title}</h1></div>
+      </header>
+      {entry.body}
+    </div>
+    {needsBottomBack&&<button className="scrollfolio-back scrollfolio-back-bottom" onClick={onBack}><ArrowLeft size={16} aria-hidden="true"/> Back to overview</button>}
+  </div>;
+}
+
 /** One document with inline previews and optional deep reading. */
 export default function ScrollablePortfolio({overview,entries,contactLinks}:{overview:ReactNode;entries:ScrollableEntry[];contactLinks:ReactNode}){
   const [selected,setSelected]=useState<string|null>(null);
@@ -200,15 +236,7 @@ export default function ScrollablePortfolio({overview,entries,contactLinks}:{ove
       if(!item)return null;
       const id=`${item.section}/${item.slug}`,active=id===selected;
       return <SwipeView key={id} id={id} active={active} swipe={swipe}>
-        <div className="observatory-content scrollfolio-content scrollfolio-detail" data-entry-detail={item.slug}>
-          <a className="scrollfolio-back" href={`#${item.section}`} onClick={event=>{if(!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey){event.preventDefault();back();}}}><ArrowLeft size={16} aria-hidden="true"/> Back to overview</a>
-          <header className="scrollfolio-detail-heading">
-            {item.logo&&<Image src={item.logo} alt="" width={48} height={48}/>}
-            <div><p className="observatory-entry-subtitle">{item.subtitle}</p><h1 ref={active?detailHeading:undefined} tabIndex={-1}>{item.title}</h1></div>
-          </header>
-          {item.body}
-          <button className="scrollfolio-back scrollfolio-back-bottom" onClick={back}><ArrowLeft size={16} aria-hidden="true"/> Back to overview</button>
-        </div>
+        <EntryDetail entry={item} heading={active?detailHeading:undefined} onBack={back}/>
       </SwipeView>;
     })}
   </div>;

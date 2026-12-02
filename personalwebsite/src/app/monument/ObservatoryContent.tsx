@@ -26,7 +26,7 @@ function Paragraphs({text}:{text:string}){
 }
 
 /** Preserve the original content, with concise Work summaries for the palace. */
-export default function ObservatoryContent({section}:{section:PalaceSection}){
+export default function ObservatoryContent({section,showBio=true}:{section:PalaceSection;showBio?:boolean}){
   if(section==="work")return <>{getJobs().map(job=><article className="observatory-entry" key={`${job.company}-${job.title}`}>
     <p className="observatory-entry-date">{job.year}</p>
     <div className="observatory-work-heading">
@@ -41,7 +41,7 @@ export default function ObservatoryContent({section}:{section:PalaceSection}){
   if(section==="involvement")return <ObservatoryEntryBrowser section="involvement" headingText="Where am I involved on campus?" items={getInvolvements().map(item=>({...item,body:<ObservatoryInvolvementDetails item={item}/>}))}/>;
 
   return <>
-    <div className="observatory-about-intro"><div className="observatory-about-profile"><Image className="observatory-about-portrait" src="/keshav-linkedin.png" alt="Keshav Sreekantham" width={800} height={800} sizes="(max-width: 1000px) 150px, 180px"/><ObservatoryContactLinks/></div><p>{about.bio}</p></div>
+    {showBio&&<div className="observatory-about-intro"><p>{about.bio}</p></div>}
     <section className="observatory-entry"><h2>Education</h2><div className="observatory-education-heading"><Image src="/purdue-linkedin-logo.jpg" alt="Purdue University logo" width={48} height={48}/><div><p>{about.education.institution} · {about.education.year}</p><p className="observatory-entry-subtitle">{about.education.degree}</p></div></div><div className="observatory-prose-block"><h3>Classes</h3><p>{about.classes.join(" · ")}</p></div></section>
     <section className="observatory-entry"><h2>More about me</h2><dl className="observatory-questions">{about.qa.map(({q,a})=><div key={q}><dt>{q}</dt><dd>{a}</dd></div>)}</dl></section>
   </>;

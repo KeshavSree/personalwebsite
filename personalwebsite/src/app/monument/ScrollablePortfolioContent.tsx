@@ -44,7 +44,7 @@ export default function ScrollablePortfolioContent(){
     <PreviewSection section="involvement" title="Where am I involved?" noun="involvements" items={involvements.map(item=><Preview key={item.slug} href={`#involvement/${item.slug}`} title={item.title} subtitle={item.role} logo={item.logo} summary={item.summary}/>)}/>
     <section id="about" className="scrollfolio-section" data-scroll-section="about" aria-labelledby="scrollfolio-about-heading">
       <h2 id="scrollfolio-about-heading" className="scrollfolio-section-heading">Who am I?</h2>
-      <ObservatoryContent section="about"/>
+      <ObservatoryContent section="about" showBio={false}/>
     </section>
   </>}/>;
 }

@@ -79,7 +79,7 @@ for(const chapter of palaceChapters){
   assert.ok(position>lastSection,`${chapter.title} should be in the continuous reading order`);
   lastSection=position;
 }
-for(const text of [...authored.work,...authored.about,...projects.flatMap(p=>[p.title,p.date,...p.description.split(/\n\s*\n/)]),...involvement.flatMap(i=>[i.title,i.role,i.summary])]){
+for(const text of [...authored.work,...authored.about.filter(text=>text!==about.bio),...projects.flatMap(p=>[p.title,p.date,...p.description.split(/\n\s*\n/)]),...involvement.flatMap(i=>[i.title,i.role,i.summary])]){
   assert.ok(overviewHtml.includes(normalize(escape(text))),`Continuous overview lost authored content: ${text}`);
 }
 assert.ok(!overviewHtml.includes('<iframe'),'Media should load only when a detail is opened');

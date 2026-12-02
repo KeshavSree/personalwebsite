@@ -273,12 +273,6 @@ html.palace-menu-transition {view-transition-name:none}
 .observatory-section-back:hover,.observatory-section-back:focus-visible {color:var(--palace-cream)}
 .observatory-home-return {animation:palace-home-return .35s ease-out both}
 @keyframes palace-home-return {from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:translateX(0)}}
-.observatory-about-intro {display:flex;align-items:flex-start;gap:24px}
-.observatory-about-profile {width:180px;flex:none}
-.observatory-about-profile .observatory-contact-links {margin-top:16px;justify-content:flex-start}
-.observatory-about-portrait {display:block;width:180px;height:180px;aspect-ratio:1;object-fit:cover;flex:none;border-radius:0}
-@media(max-width:1000px){.observatory-about-intro{flex-direction:column}.observatory-about-profile{width:150px}.observatory-about-portrait{width:150px;height:150px}}
-
 .observatory-education-heading {display:flex;align-items:center;gap:16px;margin-top:16px}
 .observatory-education-heading>img {flex:none;width:48px;height:48px;object-fit:contain;border-radius:6px}
 .observatory-education-heading>div>p {margin:0}
